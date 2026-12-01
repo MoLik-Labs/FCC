@@ -42,6 +42,8 @@ experimental and is not yet a replacement for the Python server.
 - [Development and contribution](CONTRIBUTING.md) · [Go rewrite status](gocore/README.md)
   · [Rewrite plan and checkpoints](docs/rewrite/00-master-plan.md)
   · [Fork safety and verification](docs/rewrite/fork-safety-checkpoint.md).
+- [Long-term FCC and Oh My Molik development plan (Vietnamese)](docs/oh-my-fox/long-term-plan.vi.md)
+  — phases, quality gates, known blockers and the initial backlog.
 - [Skill workflow](docs/design/skill-workflow.md) — pinned sources and
   restoration instructions for future development sessions.
 

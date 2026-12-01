@@ -18,6 +18,9 @@ session persistence**, and is not yet a complete coding agent. The earlier Go
 prototype is retained at [`../ohmyfox/`](../ohmyfox/README.md), with its
 historical path and `OMF_API_KEY` unchanged for compatibility.
 
+The [long-term development plan](../docs/oh-my-fox/long-term-plan.vi.md) (Vietnamese)
+records the phases, safety gates, known CI blockers and next work for Molik and FCC.
+
 ## Try the Rust read-only preview
 
 Install Rust 1.88+ and curl (version 7.63+); from `ohmymolik/rust/`:

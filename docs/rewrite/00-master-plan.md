@@ -1,5 +1,10 @@
 # FCC rewrite master plan
 
+> **Long-term product plan:** For the current FCC and Oh My Molik priorities,
+> phase gates and known blockers, see the [Vietnamese development plan](../oh-my-fox/long-term-plan.vi.md).
+> This document is historical Go parity planning, not a mandate to replace the
+> supported Python runtime or the Rust Molik harness.
+
 > **Reference revision change:** The phase completion and benchmark results
 > below describe the Python reference at the earlier branch base (`56ee72e`).
 > The newer Python implementation changes stream ownership, recovery, provider

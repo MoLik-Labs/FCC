@@ -1,0 +1,284 @@
+# Lộ trình phát triển FCC và Oh My Molik
+
+> Tài liệu kế hoạch, không phải tuyên bố chức năng đã hoàn thành. Oh My Molik
+> là harness Rust riêng; FCC Python vẫn là gateway được hỗ trợ. Mục tiêu là
+> xây dựng một sản phẩm cạnh tranh bằng bằng chứng công khai, không tự nhận
+> “top 1”, không hứa loại bỏ toàn bộ lỗi hoặc bảo mật tuyệt đối.
+
+## 1. Mục tiêu và nguyên tắc
+
+**Tầm nhìn:** một coding agent có thể hiểu repository, đề xuất và thực hiện
+thay đổi được người dùng kiểm soát, chạy kiểm thử trong môi trường phù hợp,
+giải thích kết quả và làm việc với FCC hoặc endpoint tương thích ở local,
+remote hay qua tunnel. Tính năng phải hoạt động thực tế, có tài liệu, có kiểm
+thử, có giới hạn và có đường xử lý khi lỗi.
+
+**Phạm vi sản phẩm:**
+
+- **Oh My Molik:** Rust CLI và agent loop; công cụ repository, quyền, model,
+  sessions, MCP, trải nghiệm tương tác, chất lượng và hiệu năng.
+- **FCC:** gateway Python hiện hành, streaming, providers, Admin/Code, remote,
+  cài đặt và tài liệu. Go trong `gocore/` chỉ là nhánh parity thử nghiệm,
+  không được thay runtime Python chỉ vì benchmark vi mô tốt hơn.
+- **Tài liệu:** Starlight + Nimbus table helper + VitePress, EN/VI, GitHub
+  Pages và link cũ. Không mô tả nhầm Nimbus helper thành full integration.
+
+**Nguyên tắc thực thi:**
+
+1. Chia thay đổi thành lát cắt nhỏ có thể build, kiểm thử, review và rollback;
+   không chờ đến cuối dự án mới kiểm lỗi. Mỗi bug sửa cùng regression test.
+2. Mỗi điều kiện “pass” phải có log, revision, môi trường và phạm vi đã chạy.
+   Unit/mock không thay thế provider thật, sandbox thật hay cross-platform.
+3. Quyền GitHub được cấp dùng để kiểm tra, push nhánh hiện tại, cập nhật PR và
+   xử lý CI. Không tắt gate, nới branch protection, phát hành package hoặc
+   triển khai sản phẩm chỉ để có trạng thái xanh. Chỉ merge/release khi gates,
+   review, release intent và rủi ro phù hợp; ghi lại hành động và kết quả.
+4. Remote/tunnel và streaming FCC là yêu cầu cần giữ. Không thêm xác thực
+   bắt buộc mới cho Admin; phải mô tả rõ Admin/Code chưa có lớp auth riêng và
+   hướng dẫn bảo vệ ở network/tunnel. Không coi URL remote là lỗi chỉ vì nó
+   không phải localhost.
+5. Tham khảo các harness/skills đã ghi pin, tôn trọng license; không chạy hook
+   hay chép code chưa review. Có quyền GitHub không đồng nghĩa có quyền sao
+   chép mã đóng hoặc sử dụng license/credentials của dự án khác.
+6. Không gọi path check là sandbox. Quyền thực hiện một hành động, cô lập OS,
+   kiểm soát network và xử lý secrets là các lớp khác nhau.
+
+## 2. Baseline và rủi ro hiện tại
+
+Baseline đang làm việc: nhánh `arena/5fe6a43f-fcc`, PR nháp [#3](https://github.com/MoLik-Labs/FCC/pull/3), head `5e93473` tại thời điểm lập kế hoạch. PR này gồm nhiều thay đổi ứng dụng, không chỉ docs; cần review toàn bộ diff.
+
+- Rust Molik có session state machine, CLI Chat Completions qua system curl
+  **không streaming**, `list_files`, `read_file`, `read_file_range` và MCP
+  stdio read-only. Chưa có sửa file, chạy lệnh, sandbox, UI phê duyệt, TUI,
+  persistence hay MCP client. `read_file_range` chỉ quét 4 MiB đầu file;
+  kiểm tra workspace hiện tại là best effort và có giới hạn race/hardlink.
+- Bộ kiểm thử Rust mới nhất tại Linux: 36 test pass, fmt/Clippy pass và một
+  roundtrip MCP SDK 1.30.0 pass; môi trường dùng toolchain npm và nguồn Git
+  tạm, chưa đối chiếu byte với archive chính thức. Không suy ra mọi provider
+  hoặc mọi OS đều hoạt động.
+- CI của `5e93473`: docs build, Rust Linux/macOS và FCC mock roundtrip đã pass;
+  Rust Windows **fail ở `cargo test --locked`**, version policy và Pyrefly
+  fail. Log chi tiết Windows không tải được trong môi trường này, vì vậy chưa
+  xác định nguyên nhân. Playwright Windows shard 2/3 cũng fail; các shard
+  khác còn chạy tại thời điểm khảo sát. Không suy đoán nguyên nhân trước khi
+  có log hoặc tái hiện. Xem lại trạng thái trước mỗi phase.
+- Version policy yêu cầu release-intent phù hợp cho PR thay release paths.
+  Không chọn prefix chỉ để làm xanh mà chưa đối chiếu thay đổi và chính sách.
+  Pyrefly toàn repo từng báo 330 chẩn đoán tại script lịch sử; đo lại trên
+  head và sửa theo nhóm, không che bằng suppression.
+- Docs build đã pass nhưng Pages production chưa được xác nhận; deployment
+  workflow chỉ chạy từ `main`. VitePress đang pin `2.0.0-alpha.21`; đánh giá
+  lại rủi ro và advisory trước khi nâng. Bản phát hành fork/updater chưa có
+  chính sách hoàn chỉnh; inherited PyPI publishing đang tắt, updater hiện
+  fail-closed và bản cài cũ có thể vẫn gọi upstream.
+
+Nguồn chi tiết: [verification](verification.md), [fork checkpoint](../rewrite/fork-safety-checkpoint.md), [integration review](../rewrite/integration-review.md), [research](research.md), [Rust README](../../ohmymolik/rust/README.md). Các kế hoạch Go và benchmark cũ là lịch sử; lộ trình này ưu tiên Molik Rust và FCC Python hiện hành.
+
+## 3. Các phase theo thứ tự phụ thuộc
+
+Một phase chỉ được đánh dấu **Done** khi có PR/revision, log kiểm thử và toàn
+bộ tiêu chí thoát. Có thể làm song song phần tài liệu, nghiên cứu và test
+không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutation/exec.
+
+### P0 — Ổn định baseline và unblock CI
+
+- Lấy kết quả đầy đủ cho PR hiện tại; tìm log Windows bằng GitHub UI/Actions
+  hoặc artifact phù hợp nếu API log bị chặn, tái hiện trên Windows runner.
+  Ghi tên test, lỗi, cách tái hiện; sửa nguyên nhân và thêm regression.
+- Phân loại lỗi Pyrefly theo module/nhóm; sửa dần với gate thật, không đổi
+  phạm vi âm thầm. Debug từng Playwright shard có log, phân biệt lỗi sản phẩm,
+  flaky, fixture và hạ tầng. Chạy lại shard đã sửa và toàn matrix.
+- Đánh giá PR lớn so với main, các file release paths, thay đổi breaking và
+  version policy. Giải quyết conflict và chọn release intent phù hợp chính
+  sách sau khi review. Không tự động bật PyPI publishing/updater cũ.
+- Tạo bảng kiểm thử chạy được ở local và trên Linux/macOS/Windows; ghi các
+  bước setup Node, Rust, Python, browser và nguyên nhân khi không thể chạy.
+- **Thoát:** checks bắt buộc xanh trên head sau sửa, hoặc có blocker cụ thể
+  kèm người phụ trách/biện pháp tái hiện; không merge khi gate bắt buộc đỏ.
+  Lưu ý blocker được ghi nhận không đồng nghĩa phase đã Done.
+
+### P1 — Kiến trúc, spec và test harness
+
+- Đặc tả phiên, model request/response, tool call, quyền, lỗi, cancellation,
+  retries và event ordering. Tách protocol, agent loop, transport, workspace,
+  policy và UI; định nghĩa versioned interfaces và capability không mặc định
+  tin vào tên tool do model cung cấp.
+- Xây fixture/fake model deterministically cho nhiều vòng, lỗi mạng, chunks,
+  duplicated IDs, context full và interruption. Đo allocation/bounds; thêm
+  property-based/fuzz cho parser, state machine, đường dẫn và tool arguments.
+- Tạo corpus bug và tiêu chí severity; mọi lỗi sửa phải có testcase tái hiện
+  thất bại trước khi sửa. Ghi ownership từng interface và compatibility policy.
+- **Thoát:** spec được liên kết với test chạy trong CI; không có unknown tool,
+  partial tool call hay retry nào được phép tự thực thi; state transitions
+  illegal bị test từ chối; fixtures có giới hạn tài nguyên.
+
+### P2 — Transport thật và streaming end-to-end
+
+- Đánh giá/thay curl bằng HTTP client Rust được review, pin dependencies và
+  license; bảo toàn HTTPS, custom CA/proxy hợp lệ, endpoint remote/tunnel,
+  timeouts, response limits, header redaction và policy redirect rõ ràng.
+- Kết nối SSE decoder/assembler vào transport thực; hiển thị text incremental
+  nhưng **không dispatch tool chưa hoàn chỉnh**. Quản lý backpressure,
+  cancellation, timeouts, malformed UTF-8/JSON, event limit, EOF, 429/5xx và
+  retry chỉ khi an toàn; không replay side effects, không trộn attempt.
+- Thiết kế config API key và redaction; không lộ secrets qua argv/log.
+- **Thoát:** mock HTTP streaming ở mọi chunk boundary, lỗi network/slow/cancel,
+  TLS fixture, remote qua tunnel được phép và FCC integration pass trên OS
+  hỗ trợ; live provider opt-in có báo cáo, không bắt buộc secret trong CI.
+
+### P3 — Workspace và công cụ đọc hữu dụng
+
+- Duyệt/list/search file với giới hạn rõ, phân trang và đường dẫn; cải thiện
+  đọc file lớn vượt 4 MiB bằng cách có thể tiếp tục mà không scan vô hạn.
+  Nêu rõ xử lý ignore, binary, Unicode, symlink, hardlink và case-folding.
+- Kiểm tra link/path an toàn dựa trên primitive theo OS khi khả dụng; thiết kế
+  giảm TOCTOU và xác định phần nào không bảo đảm. Chặn truy cập ngoài quyền
+  trong môi trường đã cấu hình, nhưng không quảng cáo sandbox nếu chưa có.
+- **Thoát:** repo fixture lớn, binary, CRLF, Unicode, traversal, symlink/race,
+  bounds, low-memory, Windows/macOS/Linux; tests đo rõ file/bytes/time/giới
+  hạn và không âm thầm trả kết quả thiếu như thể đã tìm toàn bộ.
+
+### P4 — Phê duyệt và chỉnh sửa file có kiểm soát
+
+- Xây chính sách capability theo hành động/tài nguyên và UI hiển thị path,
+  diff, nguy cơ, scope; deny/cancel mặc định, quyết định gắn với đúng nội dung
+  và phiên. Không để nội dung file/model tự cấp quyền; không tự duyệt theo tên.
+- Chỉnh sửa theo precondition/version nội dung, xử lý conflict, race, symlink,
+  lỗi ghi/đĩa đầy, atomicity theo từng OS và thông báo khi không thể bảo đảm.
+  Preview trước khi ghi, không overwrite thay đổi mới và không mất dữ liệu;
+  backup/rollback minh bạch và chỉ xóa khi an toàn.
+- Tool result ghi bằng chứng, phân biệt approved, denied, conflict, failed,
+  applied; không rò nội dung nhạy cảm vào log. Sửa nhiều file có semantics
+  được đặc tả; không hứa transaction toàn repo nếu chưa có.
+- **Thoát:** e2e model→proposal→human decision→edit→verification; deny,
+  noninteractive, timeout, stale proposal, crash, race và platform tests;
+  review security và không có known critical/high mở trong phạm vi feature.
+
+### P5 — Chạy test/lệnh và cô lập
+
+- Đặc tả command arguments, cwd, environment, output/time/CPU/memory,
+  cancellation và process-tree cleanup. Không dùng regex/chuỗi prefix làm
+  sandbox; không cho model tự bật network, privilege hay quyền ngoài workspace.
+- Thực hiện lớp isolation cụ thể cho từng nền tảng (OS primitives/container
+  khi khả dụng), kèm ma trận capability và fail-closed khi cấu hình yêu cầu
+  không được đáp ứng. Approval riêng cho execution và network theo policy.
+- **Thoát:** adversarial breakout và process-tree tests, timeout/cancel,
+  resource caps, filesystem/network policy và failure injection trên từng OS
+  tuyên bố hỗ trợ. Có tài liệu residual risk; unsupported không giả vờ an toàn.
+
+### P6 — Session, UX, theme và accessibility
+
+- CLI tương tác: progress streaming, rõ model và endpoint, tool/diff/approval,
+  retry/cancel, sử dụng được không có màu và noninteractive. Session resume
+  chỉ sau khi thiết kế storage, migration, quyền file, retention, redaction
+  và phục hồi crash; không lưu API key mặc định.
+- TUI nếu có: Forest và Catppuccin Mocha bắt buộc, các theme bổ sung có token
+  và contrast được test; keyboard/focus, screen reader, reduced motion, kích
+  thước terminal và Windows. Theme preview hiện nay chưa phải TUI thật.
+- **Thoát:** integration và usability test cho prompt→inspect→edit→test→resume,
+  bàn phím, narrow terminal, lỗi và recovery; review accessibility thủ công
+  cùng kiểm tra tự động, ghi giới hạn và không gọi là chứng nhận.
+
+### P7 — MCP, provider và extensibility
+
+- Hoàn thiện MCP theo phiên bản protocol đã pin: MCP client/server, lifecycle,
+  tool schemas, lỗi, capability negotiation, cancellation và trust boundaries;
+  không tự phơi server ra network. Plugin hooks phải opt-in, versioned và có
+  quyền/nguồn gốc rõ, không mặc định tin hoặc tự chạy mã tải từ mạng.
+- Provider adapters đi theo contract và thực tế sử dụng: FCC/OpenAI-compatible
+  trước, sau đó Anthropic/Gemini khi fixture và live test chứng minh. Không
+  tuyên bố tương thích mọi model; pin behavior cho tool calls, thinking,
+  context limits và multi-turn.
+- **Thoát:** protocol conformance và official SDK roundtrip, fixtures theo
+  provider, interop matrix thể hiện phiên bản, ngày test và hạn chế; lỗi khi
+  capability không hỗ trợ phải tường minh.
+
+### P8 — Chất lượng FCC, remote và tài liệu
+
+- Rà API, streaming/replay/recovery, retries, tool-call và adapters bằng
+  differential fixtures trên Python hiện hành; reproduce lỗi trước khi sửa.
+  Audit Admin/Code, tương thích cấu hình, secret handling, remote/tunnel.
+- Giữ migration Go là track riêng: làm mới generator và golden data trước khi
+  đo parity; chỉ đề xuất thay runtime khi có wire parity, rollback và vận hành
+  chứng minh. Không dùng nhãn hoàn thành lịch sử làm bằng chứng mới.
+- Giữ docs EN/VI, API reference, search/sitemap, link cũ, accessibility,
+  hướng dẫn vận hành và cảnh báo trust đồng bộ từng thay đổi. Thử build root,
+  `/FCC/`, custom subpath và sau khi được triển khai phải kiểm tra URL thật.
+- **Thoát:** CI Python/browser/Go/docs tương ứng pass; packet fixture và
+  remote/tunnel regression pass; Pages được xác nhận sau deployment, không
+  chỉ build artifact. Live providers được đánh dấu pass/fail/không chạy.
+
+### P9 — Beta, benchmark và phát hành có trách nhiệm
+
+- Trước beta: SBOM/dependency và license review, kiểm tra advisory, ký/xác minh
+  artifact theo chính sách, release notes, migration/rollback, package identity,
+  release channel và installer/updater mới của fork; test nâng cấp/hạ cấp và
+  clean install trên các OS tuyên bố. Chỉ bật publication khi các điều kiện
+  phân phối và quyền đã được xác lập, không tái sử dụng cấu hình upstream mù.
+- Benchmark công bằng: bộ task cố định có hidden holdout, cùng model/version,
+  budget, timeout, tool/network permissions và môi trường; đo tỉ lệ hoàn thành
+  bằng test độc lập, hồi quy, chi phí, p50/p95 latency, startup, RAM và variance.
+  Ghi seed, hardware, OS, phiên bản, run failures và dữ liệu; không tối ưu theo
+  test set hoặc dùng một ví dụ làm bằng chứng “tốt nhất”.
+- Canary/rollback, thông báo lỗi có redaction và opt-in telemetry nếu có,
+  quy trình báo cáo lỗ hổng, triage và bảo trì. Không xác định SLA khi chưa có
+  số liệu vận hành và người chịu trách nhiệm.
+- **Thoát:** tất cả gate release được thông qua, không known critical/high
+  chưa xử lý trong phạm vi phát hành, ma trận hỗ trợ và hạn chế công khai,
+  artifact cài/rollback được test và benchmark có thể tái lập. Điều này không
+  chứng minh phần mềm không còn lỗi hay không thể bị tấn công.
+
+## 4. Kiểm thử và debug liên tục
+
+| Tầng | Phải kiểm tra | Thời điểm |
+| --- | --- | --- |
+| Unit/contract | Parser, state transition, validation, policy, budgets, errors | Mỗi thay đổi và CI |
+| Property/fuzz | Unicode, framing, partial tool call, schema/path, corruption | CI theo ngân sách và định kỳ dài hơn |
+| Integration | Fake model, FCC mock, MCP SDK, filesystem, approval, crash/cancel | Mỗi phase/PR; matrix OS phù hợp |
+| E2E/UI | Nhiệm vụ repo thực, diff, test, remote/tunnel, accessibility | Trước merge/release của feature |
+| Security | Threat model, trust boundary, secrets, injection, sandbox và dependency | Trước mutation/exec, khi đổi trust boundary và trước release |
+| Performance | Paired baseline, correctness hash, cold/warm, p50/p95, RAM | Trước/sau tối ưu và trước release |
+| Production | Canary, health, rollback, lỗi đã redacted | Chỉ sau khi có môi trường/release được cho phép |
+
+Quy trình bug: ghi môi trường/revision → tái hiện tối thiểu → test đỏ → xác
+định nguyên nhân → sửa nhỏ → test xanh và regression liên quan → đánh giá
+ảnh hưởng/khả năng backport → lưu bằng chứng và cập nhật docs. Với flaky,
+không xóa/skip test để làm xanh; đo tần suất và phân biệt fixture/hạ tầng.
+Không có bài test hữu hạn nào chứng minh đã sửa mọi bug.
+
+## 5. Backlog khởi đầu: thứ tự làm ngay
+
+1. **CI-WIN-01:** lấy log `cargo test --locked` Windows của run `46766954985`,
+   job `143070106166`; nếu không lấy được, tái hiện trên runner và lưu log.
+   Hoàn thành khi có nguyên nhân, regression và matrix Windows pass.
+2. **CI-TYPE-01:** ghi kết quả Pyrefly trên head, chia diagnostics theo nhóm;
+   sửa nhóm đầu và giữ gate gốc. Hoàn thành khi toàn gate pass, không chỉ scoped.
+3. **CI-E2E-01:** xem kết quả toàn bộ Playwright shards mới; xử lý từng lỗi
+   có bằng chứng, xác nhận không có regression do docs/remote.
+4. **REL-01:** review diff PR #3, cập nhật release intent theo chính sách và
+   đánh giá compatibility; không merge hay publish khi gate/rủi ro chưa đạt.
+5. **SPEC-01:** viết threat model và hợp đồng agent/tool/approval, đặc biệt
+   duplicate calls, cancellation và nội dung untrusted; gắn test cho từng rule.
+6. **TRANS-01:** spike native transport và streaming với fake server, đo và
+   quyết định dependency; không dispatch partial tool calls.
+7. **WORK-01:** thiết kế search và đọc tiếp beyond 4 MiB với bounds; test
+   adversarial path trước khi tích hợp. **MUTATE-01** chỉ bắt đầu triển khai
+   sau khi policy/preview và threat model được review.
+
+Mỗi ticket cần: mục tiêu, phạm vi/ngoài phạm vi, owner, dependency, bước tái
+hiện (nếu là bug), test, gate, bằng chứng và rollback. Người thực hiện cập nhật
+trạng thái theo revision, không đánh dấu Done chỉ vì đã viết code.
+
+## 6. Ước lượng và quyết định còn mở
+
+Không thể đưa ngày hoàn thành tin cậy từ baseline hiện tại. Sau P0–P1, dùng
+số liệu velocity và kết quả spike để ước lượng theo người-tuần, ghi giả định
+số kỹ sư và platform; cập nhật sau mỗi phase. P4–P5 và release phụ thuộc review
+security, OS runner, nhà cung cấp model và năng lực vận hành, nên không nên
+cam kết thời hạn trước khi thử nghiệm.
+
+Các quyết định cần ghi trong ADR trước khi phát hành: phạm vi platform/phiên
+bản đầu tiên, backend isolation theo OS, khả năng network của command, định
+dạng lưu phiên và dữ liệu, release identity/channel/versioning, hỗ trợ model
+và nguồn benchmark. Quyền quản trị GitHub cho phép thực hiện thao tác; nó không
+thay thế bằng chứng, review hoặc tiêu chí chất lượng.
