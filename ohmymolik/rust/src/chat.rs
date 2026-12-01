@@ -118,7 +118,12 @@ fn transport(endpoint: &str, api_key: &str, body: &[u8]) -> Result<Vec<u8>, Stri
 }
 
 fn tool_specs() -> Value {
-    json!(["list_files", "read_file"].into_iter().map(|name| json!({"type":"function","function":{"name":name,"description":if name == "read_file" {"Read a UTF-8 file in the selected workspace"} else {"List entries in a workspace-relative directory"},"parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}}})).collect::<Vec<_>>())
+    Value::Array(
+        crate::workspace::tool_specs()
+            .into_iter()
+            .map(|spec| json!({"type":"function","function":spec}))
+            .collect(),
+    )
 }
 
 pub fn request_body(model: &str, messages: &[Message]) -> Result<Vec<u8>, String> {

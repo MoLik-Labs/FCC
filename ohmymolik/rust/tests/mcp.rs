@@ -72,9 +72,10 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
     assert_eq!(reply[1]["result"]["protocolVersion"], "2025-06-18");
     assert!(reply[1]["result"]["capabilities"]["tools"].is_object());
     let tools = reply[2]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 2);
+    assert_eq!(tools.len(), 3);
     assert_eq!(tools[0]["name"], "list_files");
     assert_eq!(tools[1]["name"], "read_file");
+    assert_eq!(tools[2]["name"], "read_file_range");
     assert_eq!(
         reply[3]["result"]["content"][0]["text"],
         "error: this is actual file content"
@@ -192,4 +193,40 @@ fn git_metadata_is_not_exposed_through_mcp() {
         .as_str()
         .unwrap()
         .contains(".git"));
+}
+
+#[test]
+fn mcp_range_tool_has_schema_and_bounded_results() {
+    let root = std::env::temp_dir().join(format!("molik-mcp-range-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("lines"), "one\ntwo\nthree\n").unwrap();
+    let input = wire(&[
+        init(),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+        json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
+        json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_file_range","arguments":{"path":"lines","start_line":2,"line_count":1}}}),
+        json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_file_range","arguments":{"path":"lines","start_line":0,"line_count":1}}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_file_range","arguments":{"path":"../outside","start_line":1,"line_count":1}}}),
+    ]);
+    let (out, replies) = exchange(&root, &input);
+    fs::remove_dir_all(root).unwrap();
+    assert!(out.status.success());
+    let tools = replies[1]["result"]["tools"].as_array().unwrap();
+    let range = tools
+        .iter()
+        .find(|t| t["name"] == "read_file_range")
+        .unwrap();
+    assert_eq!(
+        range["inputSchema"]["properties"]["line_count"]["maximum"],
+        200
+    );
+    assert_eq!(range["annotations"]["readOnlyHint"], true);
+    let text = replies[2]["result"]["content"][0]["text"].as_str().unwrap();
+    let result: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(
+        result,
+        json!({"lines":[{"line":2,"text":"two"}],"next_line":3})
+    );
+    assert_eq!(replies[3]["error"]["code"], -32602);
+    assert_eq!(replies[4]["result"]["isError"], true);
 }

@@ -103,6 +103,10 @@ fn run(args: &[String]) -> Result<(), String> {
                 name: "list_files".into(),
                 access: Access::ReadOnly,
             },
+            Tool {
+                name: "read_file_range".into(),
+                access: Access::ReadOnly,
+            },
         ],
         Limits {
             max_turns,

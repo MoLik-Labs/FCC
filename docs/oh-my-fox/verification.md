@@ -72,7 +72,7 @@ device testing and does not mean GitHub Pages is publicly deployed.
 ## Rust read-only Chat adapter checkpoint
 
 The Rust executable now uses the system curl process for explicitly selected
-HTTP(S) Chat endpoints and supports two read-only workspace tools. Local Rust
+HTTP(S) Chat endpoints and supports read-only workspace tools. Local Rust
 unit/integration tests exercise protocol validation, stdin prompting, a mocked
 HTTP tool-call loop, size/path checks, ANSI-control filtering and rejection of
 redirects. A separate test starts the actual FCC ASGI application on a local
@@ -188,3 +188,22 @@ pages at 320, 390 and 1440 pixels found no overflow, browser errors or WCAG
 nine pinned source trees (the eight requested repositories plus Superpowers
 core) were restored/checked; third-party hooks were not enabled. No performance
 benchmark or live-provider/tunnel test was run for this checkpoint.
+
+## Paginated workspace reads
+
+The Rust Chat CLI and MCP stdio server now expose `read_file_range` with a
+shared schema and 1-based line numbers. Pages are bounded to 200 lines and
+8 KiB of raw text, with at most 4 MiB scanned per request; `next_line` allows
+continuation until EOF or the scan cap. Oversized lines, invalid arguments,
+selected binary/invalid UTF-8 content and inaccessible paths fail explicitly.
+Existing filesystem and secret-exposure caveats are unchanged.
+
+Local Linux verification: **36 Rust tests passed**, including a mock HTTP
+model/tool loop, MCP lifecycle, large UTF-8/CRLF files, page boundaries,
+escaped output budgets, invalid arguments and symlink/path rejection.
+`cargo fmt` and Clippy passed. An opt-in local roundtrip with official Python
+MCP SDK 1.30.0 also exercised the new tool and passed. As described above, this
+sandbox used temporary Git-tag source replacements and an npm-distributed
+toolchain: neither has been verified byte-for-byte against the official
+archives. No live model, broad SDK interoperability, Windows/macOS, race-free
+sandbox or performance comparison is established by these tests.

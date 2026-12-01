@@ -165,3 +165,66 @@ fn redirect_does_not_leak_credentials() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("HTTP 302"));
     assert!(redirect.accept().is_err());
 }
+
+#[test]
+fn cli_model_can_page_through_large_workspace_file() {
+    let root = std::env::temp_dir().join(format!("molik-run-range-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let contents = (1..=5000)
+        .map(|n| format!("line {n:04} sample text\n"))
+        .collect::<String>();
+    assert!(contents.len() > 65536);
+    fs::write(root.join("large.txt"), contents).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = thread::spawn(move || {
+        for turn in 0..2 {
+            let stream = accept_with_timeout(&listener);
+            let (_, body) = request(&stream);
+            let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let reply = if turn == 0 {
+                assert!(value["tools"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|tool| tool["function"]["name"] == "read_file_range"));
+                serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"range","type":"function","function":{"name":"read_file_range","arguments":"{\"path\":\"large.txt\",\"start_line\":4000,\"line_count\":2}"}}]}}]})
+            } else {
+                let result: serde_json::Value =
+                    serde_json::from_str(value["messages"][3]["content"].as_str().unwrap())
+                        .unwrap();
+                assert_eq!(result["lines"][0]["text"], "line 4000 sample text");
+                assert_eq!(result["next_line"], 4002);
+                serde_json::json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Read the requested lines."}}]})
+            };
+            respond(&stream, "200 OK", &reply.to_string(), "");
+        }
+    });
+    let output = Command::new(env!("CARGO_BIN_EXE_oh-my-molik"))
+        .args([
+            "run",
+            "--endpoint",
+            &format!("http://127.0.0.1:{port}/"),
+            "--model",
+            "test",
+            "--workspace",
+            root.to_str().unwrap(),
+            "inspect",
+        ])
+        .env("NO_PROXY", "127.0.0.1,localhost")
+        .env("no_proxy", "127.0.0.1,localhost")
+        .env_remove("OMM_API_KEY")
+        .output()
+        .unwrap();
+    server.join().unwrap();
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "Read the requested lines.\n"
+    );
+}

@@ -8,6 +8,7 @@ import pytest
 
 SDK_SCRIPT = """
 import asyncio
+import json
 import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -19,9 +20,12 @@ async def main():
             init = await session.initialize()
             assert init.protocolVersion == "2025-06-18"
             tools = await session.list_tools()
-            assert [tool.name for tool in tools.tools] == ["list_files", "read_file"]
+            assert [tool.name for tool in tools.tools] == ["list_files", "read_file", "read_file_range"]
             read_result = await session.call_tool("read_file", {"path": "hello.txt"})
             assert not read_result.isError and read_result.content[0].text == "SDK fixture content"
+            page = await session.call_tool("read_file_range", {"path": "hello.txt", "start_line": 1, "line_count": 1})
+            assert not page.isError
+            assert json.loads(page.content[0].text) == {"lines": [{"line": 1, "text": "SDK fixture content"}], "next_line": None}
             escape = await session.call_tool("read_file", {"path": "../outside"})
             assert escape.isError
             listing = await session.call_tool("list_files", {"path": "."})

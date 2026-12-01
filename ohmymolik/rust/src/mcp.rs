@@ -34,12 +34,10 @@ fn tool_result(text: &str, failed: bool) -> Value {
 }
 
 fn tool_specs() -> Value {
-    json!(["list_files", "read_file"].into_iter().map(|name| json!({
-        "name":name,
-        "description":if name == "read_file" { "Read a UTF-8 file in the selected workspace" } else { "List entries in a workspace-relative directory" },
-        "inputSchema":{"type":"object", "properties":{"path":{"type":"string"}}, "required":["path"], "additionalProperties":false},
+    Value::Array(crate::workspace::tool_specs().into_iter().map(|spec| json!({
+        "name": spec["name"], "description": spec["description"], "inputSchema": spec["parameters"],
         "annotations":{"readOnlyHint":true, "destructiveHint":false, "openWorldHint":false}
-    })).collect::<Vec<_>>())
+    })).collect())
 }
 
 impl Server<'_> {
@@ -121,16 +119,13 @@ impl Server<'_> {
                 let Some(name) = params.get("name").and_then(Value::as_str) else {
                     return Some(error(id, -32602, "Invalid tool parameters"));
                 };
-                if !matches!(name, "read_file" | "list_files") {
+                if !matches!(name, "read_file" | "list_files" | "read_file_range") {
                     return Some(error(id, -32602, "Unknown tool"));
                 }
-                let Some(arguments) = params.get("arguments").and_then(Value::as_object) else {
+                let Some(arguments) = params.get("arguments") else {
                     return Some(error(id, -32602, "Invalid tool arguments"));
                 };
-                let Some(path) = arguments.get("path").and_then(Value::as_str) else {
-                    return Some(error(id, -32602, "Invalid tool arguments"));
-                };
-                if arguments.len() != 1 {
+                if !crate::workspace::valid_tool_arguments(name, arguments) {
                     return Some(error(id, -32602, "Invalid tool arguments"));
                 }
                 let now = Instant::now();
@@ -148,7 +143,7 @@ impl Server<'_> {
                     ));
                 }
                 self.calls.push_back(now);
-                let result = match self.workspace.call_path(name, path) {
+                let result = match self.workspace.try_call(name, &arguments.to_string()) {
                     Ok(text) => tool_result(&text, false),
                     Err(message) => tool_result(message, true),
                 };

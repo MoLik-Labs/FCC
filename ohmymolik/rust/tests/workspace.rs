@@ -57,5 +57,121 @@ fn refuses_symlink_paths() {
     assert!(w
         .call("read_file", r#"{"path":"link"}"#)
         .starts_with("error:"));
+    assert!(w
+        .try_call(
+            "read_file_range",
+            r#"{"path":"link","start_line":1,"line_count":1}"#
+        )
+        .is_err());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn paginated_read_supports_large_files_and_preserves_line_numbers() {
+    let root = temp();
+    let content = (1..=7000)
+        .map(|n| format!("line {n:04} 🦊\r\n"))
+        .collect::<String>();
+    assert!(content.len() > 65536);
+    fs::write(root.join("large.txt"), content).unwrap();
+    let w = Workspace::new(&root).unwrap();
+    let page: serde_json::Value = serde_json::from_str(
+        &w.try_call(
+            "read_file_range",
+            r#"{"path":"large.txt","start_line":4500,"line_count":2}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        page["lines"],
+        serde_json::json!([
+            {"line":4500,"text":"line 4500 🦊"},
+            {"line":4501,"text":"line 4501 🦊"}
+        ])
+    );
+    assert_eq!(page["next_line"], 4502);
+    let last: serde_json::Value = serde_json::from_str(
+        &w.try_call(
+            "read_file_range",
+            r#"{"path":"large.txt","start_line":7000,"line_count":2}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(last["lines"][0]["line"], 7000);
+    assert!(last["next_line"].is_null());
+    let past: serde_json::Value = serde_json::from_str(
+        &w.try_call(
+            "read_file_range",
+            r#"{"path":"large.txt","start_line":7001,"line_count":2}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(past["lines"].as_array().unwrap().is_empty());
+    assert!(past["next_line"].is_null());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn paginated_read_enforces_bounds_and_safety() {
+    let root = temp();
+    fs::write(root.join("sample"), "a\nb\nc").unwrap();
+    fs::write(root.join("wide"), "x".repeat(8193)).unwrap();
+    fs::write(root.join("binary"), b"bad\0data").unwrap();
+    fs::write(root.join("invalid"), b"\xff\n").unwrap();
+    fs::write(
+        root.join("huge"),
+        format!("{}\ntarget", "a".repeat(4 * 1024 * 1024)),
+    )
+    .unwrap();
+    let w = Workspace::new(&root).unwrap();
+    for args in [
+        r#"{"path":"sample","start_line":0,"line_count":1}"#,
+        r#"{"path":"sample","start_line":1,"line_count":0}"#,
+        r#"{"path":"sample","start_line":1,"line_count":201}"#,
+        r#"{"path":"sample","start_line":1.1,"line_count":1}"#,
+        r#"{"path":"sample","start_line":1,"line_count":1,"extra":true}"#,
+        r#"{"path":"../outside","start_line":1,"line_count":1}"#,
+        r#"{"path":"wide","start_line":1,"line_count":1}"#,
+        r#"{"path":"binary","start_line":1,"line_count":1}"#,
+        r#"{"path":"invalid","start_line":1,"line_count":1}"#,
+        r#"{"path":"huge","start_line":2,"line_count":1}"#,
+    ] {
+        assert!(w.try_call("read_file_range", args).is_err(), "{args}");
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn range_pages_limit_encoded_result_and_never_lose_a_line() {
+    let root = temp();
+    // JSON will expand each control character by a factor of six.
+    let a = "\u{1}".repeat(6000);
+    let b = "b".repeat(3000);
+    fs::write(root.join("escaped"), format!("{a}\n{b}\nend")).unwrap();
+    let w = Workspace::new(&root).unwrap();
+    let first = w
+        .try_call(
+            "read_file_range",
+            r#"{"path":"escaped","start_line":1,"line_count":3}"#,
+        )
+        .unwrap();
+    assert!(first.len() <= 64 * 1024);
+    let first: serde_json::Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(first["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(first["next_line"], 2);
+    let next: serde_json::Value = serde_json::from_str(
+        &w.try_call(
+            "read_file_range",
+            r#"{"path":"escaped","start_line":2,"line_count":3}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(next["lines"][0]["text"], b);
+    assert_eq!(next["lines"][1]["text"], "end");
+    assert!(next["next_line"].is_null());
     fs::remove_dir_all(root).unwrap();
 }

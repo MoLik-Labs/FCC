@@ -10,7 +10,8 @@ Python gateway; this rename does not change FCC's streaming or remote support.
 
 The Rust CLI can use an explicitly selected local or remote OpenAI-compatible
 Chat Completions endpoint to answer a prompt and inspect a trusted workspace
-with `read_file` and `list_files`. It uses system `curl` and is non-streaming.
+with `read_file`, `read_file_range` and `list_files`. It uses system `curl`
+and is non-streaming.
 The endpoint receives the prompt and any file contents the model requests.
 It has **no editing, shell, sandbox, approval UI, TUI, theme persistence or
 session persistence**, and is not yet a complete coding agent. The earlier Go
@@ -85,7 +86,7 @@ absolute binary and workspace paths, for example:
 The client-specific location and format of this configuration can vary; these
 paths are examples and must be replaced. This server implements a limited
 `2025-06-18` MCP stdio lifecycle, `ping`, `tools/list` and `tools/call` for
-`list_files` and `read_file` only. It does **not** make Molik an MCP client and
+`list_files`, `read_file` and `read_file_range` only. It does **not** make Molik an MCP client and
 does not provide HTTP transport, resources, prompts, editing or shell tools.
 An unsupported requested version negotiates down to `2025-06-18`; a client that
 does not support it should disconnect.
@@ -97,8 +98,14 @@ OS process permissions, use a trusted client and workspace, and do not expose
 stdio through an unprotected network service. The same best-effort filesystem
 checks and race/hardlink limitations described above apply; this is not a
 sandbox or secret filter. File content is untrusted input, not instructions.
-Individual input frames are capped at 256 KiB, files at 64 KiB, listings at 200
-entries and tool invocations at 120 per rolling minute per server process. The
+Individual input frames are capped at 256 KiB, full-file reads at 64 KiB,
+listings at 200 entries and tool invocations at 120 per rolling minute per
+server process. `read_file_range` accepts a workspace-relative `path`,
+1-based `start_line` and `line_count` (1–200); it returns numbered lines and
+`next_line` for the next page, or null at EOF. Each page contains at most 8 KiB
+of text, an individual line cannot exceed 8 KiB, and only the first 4 MiB are
+scanned per call. A range beyond that prefix returns an error, not an empty
+result. These limits bound memory and output but do not filter secrets. The
 rate limit is local to that process and is not a distributed protection.
 See the [verification notes](../docs/oh-my-fox/verification.md) for the exact
 SDK and test coverage, which are not a broad MCP interoperability guarantee.
