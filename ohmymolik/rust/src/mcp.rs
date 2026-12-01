@@ -119,7 +119,10 @@ impl Server<'_> {
                 let Some(name) = params.get("name").and_then(Value::as_str) else {
                     return Some(error(id, -32602, "Invalid tool parameters"));
                 };
-                if !matches!(name, "read_file" | "list_files" | "read_file_range") {
+                if !matches!(
+                    name,
+                    "read_file" | "list_files" | "read_file_range" | "read_file_chunk"
+                ) {
                     return Some(error(id, -32602, "Unknown tool"));
                 }
                 let Some(arguments) = params.get("arguments") else {

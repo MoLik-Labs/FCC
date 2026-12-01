@@ -201,6 +201,22 @@ Existing filesystem and secret-exposure caveats are unchanged.
 Local Linux verification: **36 Rust tests passed**, including a mock HTTP
 model/tool loop, MCP lifecycle, large UTF-8/CRLF files, page boundaries,
 escaped output budgets, invalid arguments and symlink/path rejection.
+
+## Byte-offset workspace chunks
+
+`read_file_chunk` complements line pages for very large files. It accepts a
+workspace-relative `path` and a 0-based `byte_offset`, returns at most 8 KiB of
+UTF-8 text plus `next_offset`, and can continue beyond the 4 MiB line-scan
+prefix. Offsets must be UTF-8 character boundaries; invalid offsets, invalid
+UTF-8, NUL bytes, symlinks and unsafe paths fail explicitly. The same schema
+is exposed through the Chat CLI and MCP stdio server.
+
+Local Linux verification after this addition: Rust fmt, Clippy and **42 tests**
+passed with the same temporary toolchain/source caveat described above. The
+tests cover continuation beyond 4 MiB, Unicode page boundaries, encoded
+response bounds, truncated UTF-8 at a page boundary, argument validation and
+MCP tool listing/calls. This does not establish Windows/macOS behavior, a
+sandbox, live-provider behavior or performance.
 `cargo fmt` and Clippy passed. An opt-in local roundtrip with official Python
 MCP SDK 1.30.0 also exercised the new tool and passed. As described above, this
 sandbox used temporary Git-tag source replacements and an npm-distributed

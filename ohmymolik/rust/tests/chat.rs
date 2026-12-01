@@ -79,3 +79,23 @@ fn chat_advertises_paginated_read_schema() {
         false
     );
 }
+
+#[test]
+fn chat_advertises_byte_chunk_schema() {
+    let request: serde_json::Value =
+        serde_json::from_slice(&request_body("test", &[]).unwrap()).unwrap();
+    let chunk = request["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["function"]["name"] == "read_file_chunk")
+        .unwrap();
+    assert_eq!(
+        chunk["function"]["parameters"]["required"],
+        json!(["path", "byte_offset"])
+    );
+    assert_eq!(
+        chunk["function"]["parameters"]["additionalProperties"],
+        false
+    );
+}

@@ -72,10 +72,11 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
     assert_eq!(reply[1]["result"]["protocolVersion"], "2025-06-18");
     assert!(reply[1]["result"]["capabilities"]["tools"].is_object());
     let tools = reply[2]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 3);
+    assert_eq!(tools.len(), 4);
     assert_eq!(tools[0]["name"], "list_files");
     assert_eq!(tools[1]["name"], "read_file");
     assert_eq!(tools[2]["name"], "read_file_range");
+    assert_eq!(tools[3]["name"], "read_file_chunk");
     assert_eq!(
         reply[3]["result"]["content"][0]["text"],
         "error: this is actual file content"
@@ -226,6 +227,41 @@ fn mcp_range_tool_has_schema_and_bounded_results() {
     assert_eq!(
         result,
         json!({"lines":[{"line":2,"text":"two"}],"next_line":3})
+    );
+    assert_eq!(replies[3]["error"]["code"], -32602);
+    assert_eq!(replies[4]["result"]["isError"], true);
+}
+
+#[test]
+fn mcp_chunk_tool_validates_arguments_and_reads_byte_offsets() {
+    let root = std::env::temp_dir().join(format!("molik-mcp-chunk-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("file"), "prefix🦊suffix").unwrap();
+    let input = wire(&[
+        init(),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+        json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
+        json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_file_chunk","arguments":{"path":"file","byte_offset":6}}}),
+        json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_file_chunk","arguments":{"path":"file","byte_offset":-1}}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_file_chunk","arguments":{"path":"file","byte_offset":7}}}),
+    ]);
+    let (out, replies) = exchange(&root, &input);
+    fs::remove_dir_all(root).unwrap();
+    assert!(out.status.success());
+    let tools = replies[1]["result"]["tools"].as_array().unwrap();
+    let chunk = tools
+        .iter()
+        .find(|t| t["name"] == "read_file_chunk")
+        .unwrap();
+    assert_eq!(
+        chunk["inputSchema"]["properties"]["byte_offset"]["minimum"],
+        0
+    );
+    let result: Value =
+        serde_json::from_str(replies[2]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        result,
+        json!({"byte_offset":6,"text":"🦊suffix","next_offset":null})
     );
     assert_eq!(replies[3]["error"]["code"], -32602);
     assert_eq!(replies[4]["result"]["isError"], true);

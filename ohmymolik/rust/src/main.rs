@@ -107,6 +107,10 @@ fn run(args: &[String]) -> Result<(), String> {
                 name: "read_file_range".into(),
                 access: Access::ReadOnly,
             },
+            Tool {
+                name: "read_file_chunk".into(),
+                access: Access::ReadOnly,
+            },
         ],
         Limits {
             max_turns,

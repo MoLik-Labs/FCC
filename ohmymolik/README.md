@@ -10,7 +10,7 @@ Python gateway; this rename does not change FCC's streaming or remote support.
 
 The Rust CLI can use an explicitly selected local or remote OpenAI-compatible
 Chat Completions endpoint to answer a prompt and inspect a trusted workspace
-with `read_file`, `read_file_range` and `list_files`. It uses system `curl`
+with `read_file`, `read_file_range`, `read_file_chunk` and `list_files`. It uses system `curl`
 and is non-streaming.
 The endpoint receives the prompt and any file contents the model requests.
 It has **no editing, shell, sandbox, approval UI, TUI, theme persistence or
@@ -89,7 +89,7 @@ absolute binary and workspace paths, for example:
 The client-specific location and format of this configuration can vary; these
 paths are examples and must be replaced. This server implements a limited
 `2025-06-18` MCP stdio lifecycle, `ping`, `tools/list` and `tools/call` for
-`list_files`, `read_file` and `read_file_range` only. It does **not** make Molik an MCP client and
+`list_files`, `read_file`, `read_file_range` and `read_file_chunk` only. It does **not** make Molik an MCP client and
 does not provide HTTP transport, resources, prompts, editing or shell tools.
 An unsupported requested version negotiates down to `2025-06-18`; a client that
 does not support it should disconnect.
@@ -108,7 +108,11 @@ server process. `read_file_range` accepts a workspace-relative `path`,
 `next_line` for the next page, or null at EOF. Each page contains at most 8 KiB
 of text, an individual line cannot exceed 8 KiB, and only the first 4 MiB are
 scanned per call. A range beyond that prefix returns an error, not an empty
-result. These limits bound memory and output but do not filter secrets. The
+result. `read_file_chunk` instead accepts a workspace-relative `path` and a
+0-based `byte_offset`; it returns up to 8 KiB of UTF-8 text and `next_offset`
+for the next page, or null at EOF. The offset must be a UTF-8 character
+boundary, and this byte-based tool can continue beyond the 4 MiB line-scan
+prefix. These limits bound memory and output but do not filter secrets. The
 rate limit is local to that process and is not a distributed protection.
 See the [verification notes](../docs/oh-my-fox/verification.md) for the exact
 SDK and test coverage, which are not a broad MCP interoperability guarantee.

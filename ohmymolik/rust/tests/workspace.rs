@@ -63,6 +63,9 @@ fn refuses_symlink_paths() {
             r#"{"path":"link","start_line":1,"line_count":1}"#
         )
         .is_err());
+    assert!(w
+        .try_call("read_file_chunk", r#"{"path":"link","byte_offset":0}"#)
+        .is_err());
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -173,5 +176,118 @@ fn range_pages_limit_encoded_result_and_never_lose_a_line() {
     assert_eq!(next["lines"][0]["text"], b);
     assert_eq!(next["lines"][1]["text"], "end");
     assert!(next["next_line"].is_null());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn chunk_read_continues_beyond_four_megabytes_without_splitting_unicode() {
+    let root = temp();
+    let mut content = "a".repeat(4 * 1024 * 1024 + 8191);
+    content.push('🦊');
+    content.push_str("done");
+    fs::write(root.join("big"), &content).unwrap();
+    let w = Workspace::new(&root).unwrap();
+    let args = serde_json::json!({"path":"big","byte_offset":4 * 1024 * 1024});
+    let first = w.try_call("read_file_chunk", &args.to_string()).unwrap();
+    let first: serde_json::Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(first["byte_offset"], 4 * 1024 * 1024);
+    assert_eq!(first["text"].as_str().unwrap().len(), 8191);
+    let next = first["next_offset"].as_u64().unwrap();
+    assert_eq!(next, 4 * 1024 * 1024 + 8191);
+    let last: serde_json::Value = serde_json::from_str(
+        &w.try_call(
+            "read_file_chunk",
+            &serde_json::json!({"path":"big","byte_offset":next}).to_string(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(last["text"], "🦊done");
+    assert!(last["next_offset"].is_null());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn chunk_read_checks_offsets_utf8_binary_and_arguments() {
+    let root = temp();
+    fs::write(root.join("unicode"), "a🦊b").unwrap();
+    fs::write(root.join("invalid"), b"bad\xff").unwrap();
+    fs::write(root.join("binary"), b"hi\0").unwrap();
+    let w = Workspace::new(&root).unwrap();
+    for args in [
+        r#"{"path":"unicode","byte_offset":2}"#,
+        r#"{"path":"unicode","byte_offset":7}"#,
+        r#"{"path":"invalid","byte_offset":0}"#,
+        r#"{"path":"binary","byte_offset":0}"#,
+        r#"{"path":"../secret","byte_offset":0}"#,
+        r#"{"path":"unicode","byte_offset":-1}"#,
+        r#"{"path":"unicode","byte_offset":0,"extra":true}"#,
+        r#"{"path":"unicode"}"#,
+    ] {
+        assert!(w.try_call("read_file_chunk", args).is_err(), "{args}");
+    }
+    let eof: serde_json::Value = serde_json::from_str(
+        &w.try_call("read_file_chunk", r#"{"path":"unicode","byte_offset":6}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(eof["text"], "");
+    assert!(eof["next_offset"].is_null());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn chunk_pages_roundtrip_unicode_and_keep_encoded_response_bounded() {
+    let root = temp();
+    for symbol in ["é", "文", "🦊"] {
+        for split in 0..4 {
+            let content = format!(
+                "{}{}{}",
+                "\u{1}".repeat(8192 - split),
+                symbol,
+                "z".repeat(8195)
+            );
+            fs::write(root.join("case"), &content).unwrap();
+            let w = Workspace::new(&root).unwrap();
+            let mut offset = 0u64;
+            let mut observed = String::new();
+            for _ in 0..4 {
+                let result = w
+                    .try_call(
+                        "read_file_chunk",
+                        &serde_json::json!({"path":"case","byte_offset":offset}).to_string(),
+                    )
+                    .unwrap();
+                assert!(result.len() <= 64 * 1024);
+                let result: serde_json::Value = serde_json::from_str(&result).unwrap();
+                let text = result["text"].as_str().unwrap();
+                observed.push_str(text);
+                if let Some(next) = result["next_offset"].as_u64() {
+                    assert!(next > offset);
+                    assert_eq!(next - offset, text.len() as u64);
+                    offset = next;
+                } else {
+                    break;
+                }
+            }
+            assert_eq!(observed, content, "symbol {symbol} split {split}");
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn chunk_rejects_truncated_utf8_at_page_boundary() {
+    let root = temp();
+    let mut bytes = vec![b'a'; 8191];
+    bytes.push(0xf0);
+    fs::write(root.join("incomplete"), bytes).unwrap();
+    let w = Workspace::new(&root).unwrap();
+    assert!(w
+        .try_call(
+            "read_file_chunk",
+            r#"{"path":"incomplete","byte_offset":0}"#
+        )
+        .is_err());
     fs::remove_dir_all(root).unwrap();
 }
