@@ -36,3 +36,6 @@ llama_cache
 /docs/site/public/site.js
 
 /docs/site/reference/.vitepress/cache/
+/docs/site/.docs-build.lock
+/docs/site/.docs-build-stamp.json
+/docs/site/.docs-build-stamp.json.tmp

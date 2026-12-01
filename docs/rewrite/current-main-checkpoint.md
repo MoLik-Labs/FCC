@@ -51,6 +51,16 @@ output SHA-256 `5cde2bedb002bf497ba4f28c158340f2e596613d1c9fb5307f9ecf205d1ab6b8
 These are local component measurements, not an end-to-end latency or
 throughput guarantee and not proof that the earlier 56% gain generalizes.
 
+The recurring Playwright CI shard failures were traced, via signed blob URLs
+when the jobs/logs API returned EOF in the sandbox, to concurrent
+`npm run build` processes racing on the shared `docs/site` tree under
+pytest-xdist worksteal. `scripts/build_docs_site.py::build()` now serializes
+the build and `dist/` copy across processes with a file lock and reuses a
+fresh build through a base+sources freshness stamp; regression tests cover
+exclusivity, single-run sharing and stamp invalidation. The full 359-test
+local e2e suite passes with `-n 4 --dist=worksteal`; the CI matrix still needs
+to confirm Windows and macOS after the fix lands.
+
 ## Remaining gates
 
 The repository-wide type check and migration of historical golden generators

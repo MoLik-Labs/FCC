@@ -236,3 +236,31 @@ sandbox used temporary Git-tag source replacements and an npm-distributed
 toolchain: neither has been verified byte-for-byte against the official
 archives. No live model, broad SDK interoperability, Windows/macOS, race-free
 sandbox or performance comparison is established by these tests.
+
+## Playwright CI shard race in the docs build (P0)
+
+CI logs downloaded only as EOF through `gh api` in this sandbox, but signed
+blob URLs from the jobs API remained fetchable over plain HTTP. Linux Playwright
+shards 1/3 and 2/3 of the same run failed in
+`e2e/test_docs_appearance.py::docs_url` setup with different symptoms per
+worker: `Cannot find module dist/.prerender/chunks/server_*.mjs`,
+`ENOENT dist/sitemap-index.xml` inside `finalize-reference.mjs` and a Starlight
+sidebar slug error. The module-scoped fixture calls
+`scripts/build_docs_site.py::build()`, and pytest-xdist worksteal assigns docs
+tests to several workers, so multiple concurrent `npm run build` processes
+shared one `docs/site` working tree while Astro, VitePress and Pagefind
+rewrote `dist/`, `.astro/` and content collections. This also explains shards
+failing differently across runs and operating systems.
+
+Fix: `build()` now takes a cross-process lock file (`fcntl.flock`, or
+`msvcrt.locking` on Windows) around the npm build plus the `dist/` copy, and
+records a freshness stamp keyed by site base plus a source fingerprint, so a
+second worker reuses the just-built `dist/` instead of rebuilding. Regression
+tests cover lock exclusivity with timeout, one npm run for three concurrent
+callers, and stamp invalidation when sources, the external brand asset or
+`DOCS_BASE` change, or when `dist/` is missing. Local verification:
+`tests/scripts/test_docs_site.py` 12 passed (18 subtests), and the full
+359-test e2e suite passed with `-n 4 --dist=worksteal`, matching CI's
+parallelism. Pyrefly stays at 0 diagnostics repo-wide. This establishes the
+race fix on Linux only; the Windows/macOS matrix must be confirmed by CI, and
+blob-URL log fetching depends on signed URLs that expire.

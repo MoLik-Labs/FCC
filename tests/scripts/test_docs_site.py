@@ -1,9 +1,14 @@
 """Tests for the standalone documentation build and local-link validator."""
 
+import concurrent.futures
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from scripts import build_docs_site
 from scripts.build_docs_site import build, validate_site
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -177,6 +182,110 @@ class DocumentationSiteTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(output)
             self.assertEqual(existing.read_text(encoding="utf-8"), "keep")
+
+
+class DocumentationBuildConcurrencyTests(unittest.TestCase):
+    """Concurrent builds must serialize and reuse one npm run per source state."""
+
+    @staticmethod
+    def _fake_site(root: Path) -> Path:
+        site = root / "site"
+        (site / "dist").mkdir(parents=True)
+        (site / "dist" / "index.html").write_text(
+            '<!doctype html><html><body><h1 id="top">Docs</h1></body></html>',
+            encoding="utf-8",
+        )
+        return site
+
+    def test_lock_is_exclusive_and_times_out_waiters(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            with (
+                mock.patch.object(build_docs_site, "SITE", site),
+                mock.patch.object(build_docs_site, "_LOCK_TIMEOUT_SECONDS", 0.5),
+                build_docs_site._build_lock(),
+                self.assertRaises(TimeoutError),
+                build_docs_site._build_lock(),
+            ):
+                pass  # pragma: no cover - the outer lock must be held
+
+    def test_concurrent_builds_run_the_site_build_once(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            site = self._fake_site(root)
+            outputs = [root / "out-a", root / "out-b", root / "out-c"]
+            calls: list[str] = []
+
+            def fake_run(npm: str) -> None:
+                calls.append(npm)
+                time.sleep(0.3)
+
+            with (
+                mock.patch.object(build_docs_site, "SITE", site),
+                mock.patch.object(build_docs_site, "_run_site_build", fake_run),
+                concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool,
+            ):
+                futures = [pool.submit(build, output) for output in outputs]
+                for future in futures:
+                    future.result(timeout=60)
+            self.assertEqual(len(calls), 1)
+            for output in outputs:
+                self.assertTrue((output / "index.html").is_file())
+                self.assertTrue((output / ".nojekyll").is_file())
+            self.assertTrue((site / build_docs_site._STAMP_FILE_NAME).is_file())
+
+    def test_source_changes_and_base_changes_invalidate_the_stamp(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            site = self._fake_site(root)
+            outputs = [root / name for name in ("out-a", "out-b", "out-c", "out-d")]
+            calls: list[str] = []
+
+            def fake_run(npm: str) -> None:
+                calls.append(npm)
+
+            with (
+                mock.patch.object(build_docs_site, "SITE", site),
+                mock.patch.object(build_docs_site, "_run_site_build", fake_run),
+            ):
+                build(outputs[0])
+                build(outputs[1])
+                self.assertEqual(len(calls), 1)
+                sources = site / "src"
+                sources.mkdir()
+                changed = sources / "page.md"
+                changed.write_text("changed", encoding="utf-8")
+                os.utime(changed, (2_000_000_000, 2_000_000_000))
+                build(outputs[2])
+                self.assertEqual(len(calls), 2)
+                with mock.patch.dict(os.environ, {"DOCS_BASE": "/other/"}):
+                    build(outputs[3])
+                self.assertEqual(len(calls), 3)
+            for output in outputs:
+                self.assertTrue((output / "index.html").is_file())
+
+    def test_stale_stamp_without_dist_triggers_a_rebuild(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            site = self._fake_site(root)
+            calls: list[str] = []
+
+            def fake_run(npm: str) -> None:
+                calls.append(npm)
+                (site / "dist" / "index.html").write_text(
+                    '<!doctype html><html><body><h1 id="top">Docs</h1></body></html>',
+                    encoding="utf-8",
+                )
+
+            with (
+                mock.patch.object(build_docs_site, "SITE", site),
+                mock.patch.object(build_docs_site, "_run_site_build", fake_run),
+            ):
+                build(root / "out-a")
+                self.assertEqual(len(calls), 1)
+                (site / "dist" / "index.html").unlink()
+                build(root / "out-b")
+                self.assertEqual(len(calls), 2)
 
 
 if __name__ == "__main__":

@@ -85,6 +85,22 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
 - Lấy kết quả đầy đủ cho PR hiện tại; tìm log Windows bằng GitHub UI/Actions
   hoặc artifact phù hợp nếu API log bị chặn, tái hiện trên Windows runner.
   Ghi tên test, lỗi, cách tái hiện; sửa nguyên nhân và thêm regression.
+  **Tiến độ:** log job Playwright đọc được qua URL blob đã ký (gh api chặn
+  sandbox nhưng fetch qua HTTP vẫn tới được). Nguyên nhân gốc xác nhận trên
+  Linux shard 1/3 và 2/3: fixture `docs_url` module-scoped chạy
+  `scripts/build_docs_site.py::build()` trên nhiều xdist worker cùng lúc với
+  `cwd=docs/site` dùng chung — Astro/VitePress/Pagefind đua nhau ghi `dist/`,
+  `.astro/`, content collections, sinh lỗi ngẫu nhiên
+  (`Cannot find module .prerender/chunks/server_*.mjs`,
+  `ENOENT dist/sitemap-index.xml` trong `finalize-reference.mjs`, sidebar slug
+  không tồn tại) nên shard fail khác nhau giữa các run/OS. Đã sửa bằng
+  cross-process file lock (`fcntl.flock`/`msvcrt.locking`) quanh build+copy
+  kèm freshness stamp theo base+sources để worker sau chỉ copy thay vì build
+  lại; regression tests nằm ở `tests/scripts/test_docs_site.py`
+  (lock exclusive, một npm run cho nhiều worker, stamp hết hạn khi nguồn/base
+  đổi). Xác thực local: 359/359 e2e pass với `-n 4 --dist=worksteal`
+  (cấu hình tương đương CI), pyrefly toàn repo 0 diagnostics. Windows shard
+  chưa có log trực tiếp nhưng chạy cùng code; cần chờ matrix sau push.
 - Phân loại lỗi Pyrefly theo module/nhóm; sửa dần với gate thật, không đổi
   phạm vi âm thầm. **Tiến độ:** đo lại trên head hiện tại cho thấy 330 chẩn
   đoán đều nằm ở 18 script `bench_local` lịch sử (nhiều script import API đã

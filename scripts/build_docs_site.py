@@ -1,10 +1,13 @@
 """Build and validate the Astro Starlight GitHub Pages documentation site."""
 
 import argparse
+import contextlib
+import json
 import os
 import shutil
 import subprocess
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Generator
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -15,9 +18,27 @@ if TYPE_CHECKING:
 else:
     override = cast(Callable[[object], object], lambda method: method)
 
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
+
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "docs" / "site"
+
+# Concurrent builds (pytest-xdist workers, parallel developers) race on the
+# shared docs/site working tree: every worker runs `npm run build` with cwd
+# pointing at the same directory while Astro, VitePress and Pagefind rewrite
+# dist/, .astro/ and node_modules/.astro. A build therefore waits for an
+# exclusive lock and reuses the previous output when no source changed.
+_LOCK_FILE_NAME = ".docs-build.lock"
+_STAMP_FILE_NAME = ".docs-build-stamp.json"
+_LOCK_TIMEOUT_SECONDS = 900.0
+_GENERATED_DIRECTORIES = {"node_modules", "dist", ".astro", "cache"}
+_GENERATED_FILE_NAMES = {_LOCK_FILE_NAME, _STAMP_FILE_NAME}
+# sync-legacy.mjs also copies files from outside docs/site into public/.
+_EXTERNAL_SOURCE_PATHS = (ROOT / "ohmymolik" / "brand" / "molik-mark.svg",)
 
 
 class PageParser(HTMLParser):
@@ -96,6 +117,107 @@ def validate_site(output: Path, base: str | None = None) -> None:
                 raise ValueError(f"{page}: missing fragment: {link}")
 
 
+def _source_fingerprint() -> tuple[float, int]:
+    """Return the newest source mtime and file count under docs/site."""
+    newest = 0.0
+    count = 0
+    for current, directory_names, file_names in os.walk(SITE):
+        directory_names[:] = [
+            name for name in directory_names if name not in _GENERATED_DIRECTORIES
+        ]
+        for name in file_names:
+            if name in _GENERATED_FILE_NAMES:
+                continue
+            stat = (Path(current) / name).stat()
+            newest = max(newest, stat.st_mtime)
+            count += 1
+    for source in _EXTERNAL_SOURCE_PATHS:
+        if source.is_file():
+            stat = source.stat()
+            newest = max(newest, stat.st_mtime)
+            count += 1
+    return newest, count
+
+
+def _load_stamp() -> dict[str, object] | None:
+    try:
+        stamp: object = json.loads(
+            (SITE / _STAMP_FILE_NAME).read_text(encoding="utf-8")
+        )
+    except OSError, ValueError:
+        return None
+    if not isinstance(stamp, dict):
+        return None
+    return stamp
+
+
+def _stamp_is_fresh() -> bool:
+    """Whether dist/ already matches the current sources and site base."""
+    stamp = _load_stamp()
+    if stamp is None or not (SITE / "dist" / "index.html").is_file():
+        return False
+    newest, count = _source_fingerprint()
+    mtime = stamp.get("mtime")
+    files = stamp.get("files")
+    return (
+        stamp.get("base") == site_base()
+        and isinstance(mtime, float)
+        and mtime == newest
+        and isinstance(files, int)
+        and files == count
+    )
+
+
+def _write_stamp() -> None:
+    newest, count = _source_fingerprint()
+    stamp: dict[str, object] = {
+        "base": site_base(),
+        "mtime": newest,
+        "files": count,
+    }
+    stamp_path = SITE / _STAMP_FILE_NAME
+    temporary = stamp_path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(stamp), encoding="utf-8")
+    os.replace(temporary, stamp_path)
+
+
+@contextlib.contextmanager
+def _build_lock() -> Generator[None]:
+    """Serialize documentation builds across processes sharing docs/site."""
+    lock_path = SITE / _LOCK_FILE_NAME
+    descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    deadline = time.monotonic() + _LOCK_TIMEOUT_SECONDS
+    try:
+        while True:
+            try:
+                if os.name == "nt":
+                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        f"Timed out waiting for the documentation build lock: {lock_path}"
+                    ) from None
+                time.sleep(0.25)
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                os.lseek(descriptor, 0, os.SEEK_SET)
+                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(descriptor, fcntl.LOCK_UN)
+    finally:
+        os.close(descriptor)
+
+
+def _run_site_build(npm: str) -> None:
+    # Windows installs npm as a .cmd wrapper. Arguments are fixed constants.
+    subprocess.run([npm, "run", "build"], cwd=SITE, check=True, shell=os.name == "nt")
+
+
 def build(output: Path) -> None:
     output = output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
@@ -103,10 +225,12 @@ def build(output: Path) -> None:
     npm = shutil.which("npm")
     if npm is None:
         raise FileNotFoundError("npm is required to build the documentation")
-    # Windows installs npm as a .cmd wrapper. Arguments are fixed constants.
-    subprocess.run([npm, "run", "build"], cwd=SITE, check=True, shell=os.name == "nt")
-    shutil.copytree(SITE / "dist", output, dirs_exist_ok=True)
-    (output / ".nojekyll").touch()
+    with _build_lock():
+        if not _stamp_is_fresh():
+            _run_site_build(npm)
+            _write_stamp()
+        shutil.copytree(SITE / "dist", output, dirs_exist_ok=True)
+        (output / ".nojekyll").touch()
     validate_site(output)
 
 
