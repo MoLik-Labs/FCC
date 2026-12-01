@@ -217,6 +217,19 @@ tests cover continuation beyond 4 MiB, Unicode page boundaries, encoded
 response bounds, truncated UTF-8 at a page boundary, argument validation and
 MCP tool listing/calls. This does not establish Windows/macOS behavior, a
 sandbox, live-provider behavior or performance.
+
+## Pyrefly scope decision (P0)
+
+Repository-wide strict Pyrefly originally reported 330 diagnostics, all in 18
+historical `bench_local` golden/benchmark generators; `src`, `tests` and `e2e`
+were already clean. Several generators import APIs removed from the current
+Python package (for example `free_claude_code.api.tool_call_buffer`), so they
+cannot run or be regenerated safely. `pyproject.toml` therefore excludes
+`bench_local` via `project-excludes` with the rationale recorded in the file,
+and the repository-wide gate now passes with 0 diagnostics. This is a
+documented scope decision for historical tooling, not a claim that
+`bench_local` type-checks; migrating or retiring those generators remains an
+open gate. No suppression comments were added.
 `cargo fmt` and Clippy passed. An opt-in local roundtrip with official Python
 MCP SDK 1.30.0 also exercised the new tool and passed. As described above, this
 sandbox used temporary Git-tag source replacements and an npm-distributed

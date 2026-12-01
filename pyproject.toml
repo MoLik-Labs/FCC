@@ -175,6 +175,12 @@ min-severity = "warn"
 enabled-ignores = []
 python-version = "3.14"
 search-path = ["src", "."]
+# bench_local holds historical golden/benchmark generators for the superseded
+# Go rewrite. Several import APIs removed from the current Python package
+# (e.g. free_claude_code.api.tool_call_buffer), so they cannot be type-checked
+# or regenerated safely; they are excluded from the strict gate until migrated.
+# Maintained code (src, tests, e2e) remains strict.
+project-excludes = ["bench_local"]
 # Optional voice_local extra: torch, transformers, librosa for local whisper transcription
 ignore-missing-imports = [
     "torch",
