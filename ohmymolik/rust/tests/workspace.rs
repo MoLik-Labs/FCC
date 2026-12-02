@@ -867,7 +867,7 @@ mod exec {
             workspace.call("run_command", &exec_args(&["echo", "x"], "link", 1000)),
             "error: symlinks are not supported"
         );
-        let too_many: Vec<&str> = std::iter::repeat("x").take(9).collect();
+        let too_many: Vec<&str> = std::iter::repeat_n("x", 9).collect();
         assert_eq!(
             workspace.call("run_command", &exec_args(&too_many, ".", 1000)),
             "error: invalid tool arguments"
