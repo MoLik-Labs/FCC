@@ -7,8 +7,27 @@ from threading import Thread
 
 import pytest
 from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from scripts.build_docs_site import build
+
+
+def open_vitepress_local_search(page: Page, button_name: str) -> None:
+    """Open the VitePress reference search modal.
+
+    VitePress attaches the search button's click listener during hydration; on
+    slow runners the first click can land before the page is interactive, so
+    retry until the modal input appears instead of failing after one click.
+    """
+    button = page.get_by_role("button", name=button_name)
+    for _ in range(6):
+        button.click()
+        try:
+            page.locator("#localsearch-input").wait_for(state="visible", timeout=1_500)
+            return
+        except PlaywrightTimeoutError:
+            continue
+    page.locator("#localsearch-input").wait_for(state="visible", timeout=10_000)
 
 
 @pytest.fixture(scope="module")
@@ -139,7 +158,7 @@ def test_reference_navigation_and_search(page: Page, docs_url: str) -> None:
     page.get_by_role("link", name="API reference", exact=True).click()
     expect(page).to_have_url(docs_url + "reference/")
     expect(page.get_by_role("heading", name="FCC API overview")).to_be_visible()
-    page.get_by_role("button", name="Search").click()
+    open_vitepress_local_search(page, "Search")
     page.locator("#localsearch-input").fill("responses")
     result = page.locator("#localsearch-list a.result").first
     expect(result).to_be_visible()
@@ -151,7 +170,7 @@ def test_reference_navigation_and_search(page: Page, docs_url: str) -> None:
     page.get_by_role("link", name="Tham khảo API", exact=True).click()
     expect(page).to_have_url(docs_url + "reference/vi/")
     expect(page.get_by_role("heading", name="Tổng quan API FCC")).to_be_visible()
-    page.get_by_role("button", name="Tìm kiếm").click()
+    open_vitepress_local_search(page, "Tìm kiếm")
     page.locator("#localsearch-input").fill("responses")
     expect(page.locator("#localsearch-list a.result").first).to_be_visible()
     page.keyboard.press("Escape")

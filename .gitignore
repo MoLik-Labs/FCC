@@ -39,3 +39,5 @@ llama_cache
 /docs/site/.docs-build.lock
 /docs/site/.docs-build-stamp.json
 /docs/site/.docs-build-stamp.json.tmp
+
+/untracked/
