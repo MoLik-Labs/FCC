@@ -599,7 +599,12 @@ mod edit {
         let wide = root.join("wide.txt");
         fs::write(&wide, content).unwrap();
         fs::set_permissions(&wide, fs::Permissions::from_mode(0o644)).unwrap();
-        let arguments = edit_args("wide.txt", "secret", "shared", &digest_hex(content.as_bytes()));
+        let arguments = edit_args(
+            "wide.txt",
+            "secret",
+            "shared",
+            &digest_hex(content.as_bytes()),
+        );
         let reply = workspace.call("edit_file", &arguments);
         assert!(reply.contains("\"applied\":true"), "{reply}");
         let mode = fs::metadata(&wide).unwrap().permissions().mode() & 0o777;
@@ -617,11 +622,13 @@ mod edit {
         permissions.set_readonly(true);
         fs::set_permissions(&path, permissions).unwrap();
         let workspace = Workspace::new(&root).unwrap().allow_editing();
-        let arguments = edit_args("locked.txt", "locked", "open", &digest_hex(content.as_bytes()));
-        assert_eq!(
-            workspace.preview_edit(&arguments),
-            Err("file is read-only")
+        let arguments = edit_args(
+            "locked.txt",
+            "locked",
+            "open",
+            &digest_hex(content.as_bytes()),
         );
+        assert_eq!(workspace.preview_edit(&arguments), Err("file is read-only"));
         assert_eq!(
             workspace.call("edit_file", &arguments),
             "error: file is read-only"

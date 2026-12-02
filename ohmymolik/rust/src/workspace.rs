@@ -375,12 +375,8 @@ impl Workspace {
             .unwrap_or_default()
             .as_nanos();
         let temporary = directory.join(format!(".fcc-edit-{}-{nanos}", std::process::id()));
-        let outcome = self.write_replacement(
-            &temporary,
-            &resolved,
-            updated.as_bytes(),
-            &permissions,
-        );
+        let outcome =
+            self.write_replacement(&temporary, &resolved, updated.as_bytes(), &permissions);
         if outcome.is_err() {
             let _ = fs::remove_file(&temporary);
         }
