@@ -252,6 +252,9 @@ impl Workspace {
         if !valid_tool_arguments(name, &args) {
             return Err("invalid tool arguments");
         }
+        if name == "run_command" {
+            return self.run_command(&args);
+        }
         let path = args["path"].as_str().ok_or("invalid tool arguments")?;
         if name == "read_file_chunk" {
             return self.read_chunk(path, args["byte_offset"].as_u64().unwrap());
@@ -273,9 +276,6 @@ impl Workspace {
         }
         if name == "search_files" {
             return self.search_files(path, args["query"].as_str().unwrap_or(""));
-        }
-        if name == "run_command" {
-            return self.run_command(&args);
         }
         self.call_path(name, path)
     }
