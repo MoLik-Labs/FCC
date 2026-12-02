@@ -327,3 +327,99 @@ fn allow_edit_runs_hash_preconditioned_edit_through_approval() {
         "Edited and finished.\n"
     );
 }
+
+#[test]
+fn ask_edit_denies_by_default_and_applies_only_explicit_yes() {
+    use oh_my_molik::sha256;
+    let root = std::env::temp_dir().join(format!("molik-ask-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let original = "alpha\nbeta\n";
+    fs::write(root.join("plan.txt"), original).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let digest = sha256::hex_lowercase(&sha256::digest(original.as_bytes()));
+    let first_arguments = serde_json::json!({
+        "path": "plan.txt",
+        "old_text": "alpha",
+        "new_text": "ALPHA",
+        "expected_sha256": digest,
+    })
+    .to_string();
+    let second_arguments = serde_json::json!({
+        "path": "plan.txt",
+        "old_text": "beta",
+        "new_text": "BETA",
+        "expected_sha256": digest,
+    })
+    .to_string();
+    let server = thread::spawn(move || {
+        for turn in 0..3 {
+            let stream = accept_with_timeout(&listener);
+            let (_headers, body) = request(&stream);
+            let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let reply = match turn {
+                0 => serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"ask1","type":"function","function":{"name":"edit_file","arguments":first_arguments}}]}}]}),
+                1 => {
+                    let result = value["messages"][3]["content"].as_str().unwrap();
+                    assert_eq!(result, "Tool call denied by user.");
+                    serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"ask2","type":"function","function":{"name":"edit_file","arguments":second_arguments}}]}}]})
+                }
+                _ => {
+                    let result = value["messages"][5]["content"].as_str().unwrap();
+                    let evidence: serde_json::Value = serde_json::from_str(result).unwrap();
+                    assert_eq!(evidence["applied"], serde_json::json!(true));
+                    assert_eq!(evidence["path"], serde_json::json!("plan.txt"));
+                    serde_json::json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Interactive flow done."}}]})
+                }
+            };
+            respond(&stream, "200 OK", &reply.to_string(), "");
+        }
+    });
+    let mut child = Command::new(env!("CARGO_BIN_EXE_oh-my-molik"))
+        .args([
+            "run",
+            "--endpoint",
+            &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+            "--model",
+            "example",
+            "--workspace",
+            root.to_str().unwrap(),
+            "--ask-edit",
+            "try the plan edits",
+        ])
+        .env("OMM_API_KEY", "test-key")
+        .env("NO_PROXY", "127.0.0.1,localhost")
+        .env("no_proxy", "127.0.0.1,localhost")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"\ny\n")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    server.join().unwrap();
+    let updated = fs::read(root.join("plan.txt")).unwrap();
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(updated, b"alpha\nBETA\n");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("edit preview plan.txt"), "{stderr}");
+    assert!(stderr.contains("Approve this call? [y/N]"), "{stderr}");
+    assert!(stderr.contains("Denied; the model is told"), "{stderr}");
+    assert!(stderr.contains("Approved; the call will run now"), "{stderr}");
+    assert!(stderr.contains("-alpha"), "{stderr}");
+    assert!(stderr.contains("+BETA"), "{stderr}");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "Interactive flow done.\n"
+    );
+}

@@ -7,6 +7,7 @@ fn help_version_and_invalid_arguments_are_truthful() {
     assert!(help.status.success());
     let text = String::from_utf8(help.stdout).unwrap();
     assert!(text.contains("--allow-edit"));
+    assert!(text.contains("--ask-edit"));
     assert!(text.contains("SHA-256"));
     assert!(text.contains("Command execution is not implemented"));
     assert!(text.contains("The MCP server always stays read-only"));
@@ -33,6 +34,55 @@ fn help_version_and_invalid_arguments_are_truthful() {
         .unwrap();
     assert_eq!(duplicate.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate --allow-edit"));
+    let duplicate = Command::new(bin)
+        .args([
+            "run",
+            "--endpoint",
+            "http://127.0.0.1:9",
+            "--model",
+            "m",
+            "--workspace",
+            ".",
+            "--ask-edit",
+            "--ask-edit",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(duplicate.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate --ask-edit"));
+    let exclusive = Command::new(bin)
+        .args([
+            "run",
+            "--endpoint",
+            "http://127.0.0.1:9",
+            "--model",
+            "m",
+            "--workspace",
+            ".",
+            "--allow-edit",
+            "--ask-edit",
+            "prompt",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(exclusive.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&exclusive.stderr).contains("mutually exclusive"));
+    let conflicting = Command::new(bin)
+        .args([
+            "run",
+            "--endpoint",
+            "http://127.0.0.1:9",
+            "--model",
+            "m",
+            "--workspace",
+            ".",
+            "--ask-edit",
+            "--prompt-stdin",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(conflicting.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&conflicting.stderr).contains("do not combine"));
 }
 
 #[test]

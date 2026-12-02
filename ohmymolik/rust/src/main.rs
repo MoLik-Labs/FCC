@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use std::path::Path;
 
 fn help() {
-    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit the tools are read-only. With --allow-edit the model\nmay propose edit_file, each call is approved for this run only, and the\nedit applies only when old_text occurs exactly once and the file's current\nSHA-256 matches expected_sha256. Command execution is not implemented.\nThe MCP server always stays read-only.");
+    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit | --ask-edit] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit or --ask-edit the tools are read-only. With either\nflag the model may propose edit_file, each call is approved for this run\nonly, and the edit applies only when old_text occurs exactly once and the\nfile's current SHA-256 matches expected_sha256. --allow-edit approves every\ncall up front; --ask-edit prints the preview and reads one decision from\nstdin, denying anything that is not an explicit y or yes. --ask-edit cannot\nread approvals after --prompt-stdin, so give the prompt as an argument.\nCommand execution is not implemented.\nThe MCP server always stays read-only.");
 }
 
 fn clean_terminal(text: &str) -> String {
@@ -27,7 +27,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let (mut endpoint, mut model, mut workspace) = (None, None, None);
     let mut max_turns = 8usize;
     let (mut prompt, mut stdin) = (None, false);
-    let mut allow_edit = false;
+    let (mut allow_edit, mut ask_edit) = (false, false);
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -42,6 +42,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("duplicate --allow-edit".into());
                 }
                 allow_edit = true;
+            }
+            "--ask-edit" => {
+                if ask_edit {
+                    return Err("duplicate --ask-edit".into());
+                }
+                ask_edit = true;
             }
             "--endpoint" | "--model" | "--workspace" | "--max-turns" => {
                 let value = args.get(i + 1).ok_or("missing option value")?.clone();
@@ -86,6 +92,14 @@ fn run(args: &[String]) -> Result<(), String> {
     if stdin && prompt.is_some() {
         return Err("do not combine prompt argument and --prompt-stdin".into());
     }
+    if allow_edit && ask_edit {
+        return Err("--allow-edit and --ask-edit are mutually exclusive".into());
+    }
+    if ask_edit && stdin {
+        return Err(
+            "--ask-edit reads approvals from stdin; do not combine it with --prompt-stdin".into(),
+        );
+    }
     if stdin {
         let mut bytes = Vec::new();
         io::stdin()
@@ -98,9 +112,10 @@ fn run(args: &[String]) -> Result<(), String> {
         prompt = Some(String::from_utf8(bytes).map_err(|_| "prompt must be UTF-8")?);
     }
     let prompt = prompt.ok_or("prompt is required")?;
+    let editing = allow_edit || ask_edit;
     let workspace = Workspace::new(Path::new(&workspace))
         .map_err(str::to_owned)?
-        .allow_editing_if(allow_edit);
+        .allow_editing_if(editing);
     let mut session = Session::new(
         prompt,
         {
@@ -126,7 +141,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     access: Access::ReadOnly,
                 },
             ];
-            if allow_edit {
+            if editing {
                 tools.push(Tool {
                     name: "edit_file".into(),
                     access: Access::Mutating,
@@ -154,13 +169,15 @@ fn run(args: &[String]) -> Result<(), String> {
         match session.action() {
             Action::AskModel => {
                 let reply =
-                    chat::complete(&endpoint, &model, &key, session.messages(), allow_edit)?;
+                    chat::complete(&endpoint, &model, &key, session.messages(), editing)?;
                 session.accept(reply).map_err(|e| e.to_string())?;
             }
             Action::RequestApproval(call) => {
                 // Non-interactive consent: --allow-edit approved every mutating
-                // call for this run at startup. Show exactly what is being
-                // approved so the terminal keeps an evidence trail.
+                // call for this run at startup. With --ask-edit the human
+                // decides after seeing the preview. Either way show exactly
+                // what is being approved so the terminal keeps an evidence
+                // trail.
                 if call.name == "edit_file" {
                     match workspace.preview_edit(&call.arguments) {
                         Ok(preview) => eprintln!("{preview}"),
@@ -169,12 +186,17 @@ fn run(args: &[String]) -> Result<(), String> {
                         }
                     }
                 }
-                eprintln!(
-                    "Approving {} ({} bytes of arguments) for this run because --allow-edit was set.",
-                    call.name,
-                    call.arguments.len()
-                );
-                session.decide(&call.id, true).map_err(|e| e.to_string())?;
+                let approved = if ask_edit {
+                    ask_for_decision()
+                } else {
+                    eprintln!(
+                        "Approving {} ({} bytes of arguments) for this run because --allow-edit was set.",
+                        call.name,
+                        call.arguments.len()
+                    );
+                    true
+                };
+                session.decide(&call.id, approved).map_err(|e| e.to_string())?;
             }
             Action::Execute(call) => {
                 let call = session
@@ -194,13 +216,38 @@ fn run(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// Reads one interactive decision from stdin for a proposed mutating call.
+/// Anything other than an explicit `y` or `yes` — including end of input or
+/// a read error — is a denial, so a closed terminal can never silently
+/// approve an edit.
+fn ask_for_decision() -> bool {
+    eprint!("Approve this call? [y/N] ");
+    let mut line = String::new();
+    match io::stdin().read_line(&mut line) {
+        Ok(_) => {
+            let answer = line.trim().to_ascii_lowercase();
+            if answer == "y" || answer == "yes" {
+                eprintln!("Approved; the call will run now.");
+                true
+            } else {
+                eprintln!("Denied; the model is told the call was denied.");
+                false
+            }
+        }
+        Err(_) => {
+            eprintln!("Denied; the approval could not be read.");
+            false
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
         [] | ["--help" | "-h"] => help(),
         ["--version" | "-V"] => println!(
-            "oh-my-molik {} (experimental, read-only unless --allow-edit)",
+            "oh-my-molik {} (experimental, read-only unless --allow-edit or --ask-edit)",
             env!("CARGO_PKG_VERSION")
         ),
         ["theme", "list"] => {
