@@ -84,7 +84,16 @@ def test_search_and_language_navigation(page: Page, docs_url: str) -> None:
     page.goto(docs_url)
     page.get_by_role("button", name="Search").first.click()
     search = page.get_by_placeholder("Search", exact=True)
-    assert page.locator("pre:not([tabindex])").count() == 0
+    # The ExpressiveCode helper strips tabindex from code blocks that do not
+    # overflow, after a debounced idle pass. Wait for that settle: the only
+    # contract is that every pre's tabindex matches its overflow state.
+    page.wait_for_function(
+        "() => { const pres = [...document.querySelectorAll('.expressive-code pre')];"
+        " return pres.length > 0 && pres.every("
+        "(pre) => (pre.getAttribute('tabindex') !== null) === (pre.scrollWidth > pre.clientWidth)"
+        "); }",
+        timeout=15_000,
+    )
     regions = page.locator('.nb-table-scroll[role="region"][tabindex="0"][aria-label]')
     assert regions.count() == page.locator("main table").count() > 0
     search.fill("PROVIDER_MAX_CONCURRENCY")
