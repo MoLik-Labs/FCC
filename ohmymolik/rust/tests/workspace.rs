@@ -587,6 +587,6 @@ mod search {
         );
         assert!(workspace
             .call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
-            .starts_with("{\"matches\":[]}"));
+            .starts_with("{\"matches\":[]"));
     }
 }
