@@ -569,11 +569,9 @@ impl Workspace {
             stdout.join().map_err(|_| "cannot capture output")?;
         let (stderr_bytes, stderr_truncated) =
             stderr.join().map_err(|_| "cannot capture output")?;
-        let signal = status.signal().map(|code| match code {
-            9 => "SIGKILL".to_string(),
-            15 => "SIGTERM".to_string(),
-            other => format!("SIG{other}"),
-        });
+        let signal = status
+            .signal()
+            .map(|code| signal_name(code).unwrap_or_else(|| format!("SIG{code}")));
         Ok(json!({
             "exit": status.code(),
             "signal": signal,
@@ -838,6 +836,33 @@ mod exec_caps {
             });
         }
     }
+}
+
+/// Standard signal numbers that Linux and macOS agree on; anything outside
+/// this table keeps its numeric name instead of guessing a per-platform
+/// spelling.
+#[cfg(unix)]
+fn signal_name(code: i32) -> Option<&'static str> {
+    Some(match code {
+        1 => "SIGHUP",
+        2 => "SIGINT",
+        3 => "SIGQUIT",
+        4 => "SIGILL",
+        5 => "SIGTRAP",
+        6 => "SIGABRT",
+        7 => "SIGBUS",
+        8 => "SIGFPE",
+        9 => "SIGKILL",
+        10 => "SIGUSR1",
+        11 => "SIGSEGV",
+        12 => "SIGUSR2",
+        13 => "SIGPIPE",
+        14 => "SIGALRM",
+        15 => "SIGTERM",
+        24 => "SIGXCPU",
+        25 => "SIGXFSZ",
+        _ => return None,
+    })
 }
 
 /// Collects one output stream up to `cap` bytes, then keeps draining so the
