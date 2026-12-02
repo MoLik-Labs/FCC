@@ -168,8 +168,7 @@ fn run(args: &[String]) -> Result<(), String> {
     loop {
         match session.action() {
             Action::AskModel => {
-                let reply =
-                    chat::complete(&endpoint, &model, &key, session.messages(), editing)?;
+                let reply = chat::complete(&endpoint, &model, &key, session.messages(), editing)?;
                 session.accept(reply).map_err(|e| e.to_string())?;
             }
             Action::RequestApproval(call) => {
@@ -196,7 +195,9 @@ fn run(args: &[String]) -> Result<(), String> {
                     );
                     true
                 };
-                session.decide(&call.id, approved).map_err(|e| e.to_string())?;
+                session
+                    .decide(&call.id, approved)
+                    .map_err(|e| e.to_string())?;
             }
             Action::Execute(call) => {
                 let call = session

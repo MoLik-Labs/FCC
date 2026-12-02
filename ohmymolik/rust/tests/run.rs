@@ -358,7 +358,9 @@ fn ask_edit_denies_by_default_and_applies_only_explicit_yes() {
             let (_headers, body) = request(&stream);
             let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
             let reply = match turn {
-                0 => serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"ask1","type":"function","function":{"name":"edit_file","arguments":first_arguments}}]}}]}),
+                0 => {
+                    serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"ask1","type":"function","function":{"name":"edit_file","arguments":first_arguments}}]}}]})
+                }
                 1 => {
                     let result = value["messages"][3]["content"].as_str().unwrap();
                     assert_eq!(result, "Tool call denied by user.");
@@ -395,12 +397,7 @@ fn ask_edit_denies_by_default_and_applies_only_explicit_yes() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"\ny\n")
-        .unwrap();
+    child.stdin.take().unwrap().write_all(b"\ny\n").unwrap();
     let output = child.wait_with_output().unwrap();
     server.join().unwrap();
     let updated = fs::read(root.join("plan.txt")).unwrap();
@@ -415,7 +412,10 @@ fn ask_edit_denies_by_default_and_applies_only_explicit_yes() {
     assert!(stderr.contains("edit preview plan.txt"), "{stderr}");
     assert!(stderr.contains("Approve this call? [y/N]"), "{stderr}");
     assert!(stderr.contains("Denied; the model is told"), "{stderr}");
-    assert!(stderr.contains("Approved; the call will run now"), "{stderr}");
+    assert!(
+        stderr.contains("Approved; the call will run now"),
+        "{stderr}"
+    );
     assert!(stderr.contains("-alpha"), "{stderr}");
     assert!(stderr.contains("+BETA"), "{stderr}");
     assert_eq!(
