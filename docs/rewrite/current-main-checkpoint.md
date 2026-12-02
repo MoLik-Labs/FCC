@@ -57,9 +57,16 @@ when the jobs/logs API returned EOF in the sandbox, to concurrent
 pytest-xdist worksteal. `scripts/build_docs_site.py::build()` now serializes
 the build and `dist/` copy across processes with a file lock and reuses a
 fresh build through a base+sources freshness stamp; regression tests cover
-exclusivity, single-run sharing and stamp invalidation. The full 359-test
-local e2e suite passes with `-n 4 --dist=worksteal`; the CI matrix still needs
-to confirm Windows and macOS after the fix lands.
+exclusivity, single-run sharing and stamp invalidation. After the lock fix
+landed, the Linux shards went green and the remaining failures were each
+root-caused from job logs: an ungated `use std::os::unix::fs::symlink` in a
+Rust test (Windows compile), a five-second Admin server startup deadline
+(raised to sixty), an e2e assertion that preconditions every `pre` to carry
+`tabindex` although the ExpressiveCode helper deliberately strips it from
+non-overflowing blocks after hydration (the test now waits for the settle
+and asserts the real contract), and a new critical `cross-spawn` advisory
+pinned via an `npm override`. The full 359-test local e2e suite passes with
+`-n 4 --dist=worksteal`; the matrix must confirm the latest head.
 
 ## Remaining gates
 
