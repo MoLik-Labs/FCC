@@ -85,9 +85,7 @@ pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
                 && args
                     .get("query")
                     .and_then(Value::as_str)
-                    .is_some_and(|query| {
-                        !query.is_empty() && query.len() <= MAX_SEARCH_QUERY
-                    })
+                    .is_some_and(|query| !query.is_empty() && query.len() <= MAX_SEARCH_QUERY)
         }
         "read_file_chunk" => {
             args.len() == 2 && args.get("byte_offset").and_then(Value::as_u64).is_some()

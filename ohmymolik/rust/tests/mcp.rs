@@ -91,7 +91,10 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
     assert_eq!(reply[6]["error"]["code"], -32602);
     let search: serde_json::Value =
         serde_json::from_str(reply[7]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
-    assert_eq!(search["matches"][0]["file"], serde_json::json!("example.txt"));
+    assert_eq!(
+        search["matches"][0]["file"],
+        serde_json::json!("example.txt")
+    );
     assert_eq!(search["matches"][0]["line"], serde_json::json!(1));
     assert_eq!(search["scanned"], serde_json::json!(1));
     assert_eq!(reply[8]["error"]["code"], -32602);

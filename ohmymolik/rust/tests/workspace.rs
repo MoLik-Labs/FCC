@@ -497,14 +497,21 @@ mod search {
     fn search_reports_numbered_matches_across_a_bounded_tree() {
         let root = temp();
         fs::create_dir_all(root.join("nested/deep")).unwrap();
-        fs::write(root.join("note.txt"), "alpha bar\nbeta bar\nmiddle\ngamma\n").unwrap();
+        fs::write(
+            root.join("note.txt"),
+            "alpha bar\nbeta bar\nmiddle\ngamma\n",
+        )
+        .unwrap();
         fs::write(root.join("nested/other.txt"), "bar in nested\n").unwrap();
         fs::write(root.join("nested/deep/inner.txt"), "deep bar\n").unwrap();
         let workspace = Workspace::new(&root).unwrap();
         let result = call(&workspace, ".", "bar");
         let matches = result["matches"].as_array().unwrap();
         assert_eq!(matches.len(), 4);
-        assert_eq!(matches[0]["file"], serde_json::json!("nested/deep/inner.txt"));
+        assert_eq!(
+            matches[0]["file"],
+            serde_json::json!("nested/deep/inner.txt")
+        );
         assert_eq!(matches[0]["line"], serde_json::json!(1));
         assert_eq!(matches[0]["text"], serde_json::json!("deep bar"));
         assert_eq!(result["scanned"], serde_json::json!(3));
@@ -539,11 +546,10 @@ mod search {
         assert!(files.contains(&"real.txt"));
         assert!(files.contains(&"target.txt"));
         assert!(files.contains(&"long.txt"));
-        assert!(files.iter().all(|f| !f.contains(".git") && !f.contains("link")));
-        let long_match = matches
+        assert!(files
             .iter()
-            .find(|m| m["file"] == "long.txt")
-            .unwrap();
+            .all(|f| !f.contains(".git") && !f.contains("link")));
+        let long_match = matches.iter().find(|m| m["file"] == "long.txt").unwrap();
         let text = long_match["text"].as_str().unwrap();
         assert!(text.len() <= 201, "truncated line: {}", text.len());
         assert!(text.ends_with('x'));
@@ -564,10 +570,7 @@ mod search {
             "error: invalid tool arguments"
         );
         assert_eq!(
-            workspace.call(
-                "search_files",
-                r#"{"path":".","query":"","extra":1}"#
-            ),
+            workspace.call("search_files", r#"{"path":".","query":"","extra":1}"#),
             "error: invalid tool arguments"
         );
         assert_eq!(
@@ -575,21 +578,16 @@ mod search {
             "error: invalid tool arguments"
         );
         assert_eq!(
-            workspace.call(
-                "search_files",
-                r#"{"path":"../outside","query":"bar"}"#
-            ),
+            workspace.call("search_files", r#"{"path":"../outside","query":"bar"}"#),
             "error: path must be relative and cannot traverse parents"
         );
         assert_eq!(
-            workspace.call(
-                "search_files",
-                r#"{"path":"missing/","query":"bar"}"#
-            ),
+            workspace.call("search_files", r#"{"path":"missing/","query":"bar"}"#),
             "error: path is unavailable"
         );
         assert_eq!(
-            workspace.call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
+            workspace
+                .call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
                 .starts_with("{\"matches\":[]"),
             true
         );
