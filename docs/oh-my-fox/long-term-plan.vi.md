@@ -222,7 +222,14 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   (file 0600 không tụt về 0644; Unix test pin 0600/0644); trên Windows đường
   edit từ chối sớm file read-only ("file is read-only") trước khi ghi byte
   nào thay vì fail ở bước rename, và preview báo cùng lỗi vì dùng chung
-  loader. Còn mở: approval UI giàu hơn, conflict/retry UX, nhiều file.
+  loader.
+- **Tiến độ (spec P5):** `docs/oh-my-fox/command-execution-spec.vi.md` — hợp
+  đồng `run_command` (argv không shell, cwd workspace-relative, env rỗng
+  theo allowlist, output cap 16 KiB, timeout 100–120 s), thang isolation
+  fail-closed kèm capability matrix theo OS (network-deny bắt buộc; macOS/
+  Windows thiếu primitive → tool tắt trừ khi unsafe flag), cancellation
+  bằng process-group/Job Object, residual risk khai báo. Chưa hiện thực;
+  help vẫn nói thật 'Command execution is not implemented.'
 
 ### P5 — Chạy test/lệnh và cô lập
 
