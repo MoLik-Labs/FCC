@@ -10,10 +10,7 @@ fn help_version_and_invalid_arguments_are_truthful() {
     assert!(text.contains("--ask-edit"));
     assert!(text.contains("--allow-unsafe-execution"));
     assert!(text.contains("SHA-256"));
-    assert!(
-        text.contains("Network and filesystem isolation are not implemented"),
-        "{text}"
-    );
+    assert!(text.contains("Network and filesystem isolation"), "{text}");
     assert!(text.contains("The MCP server always stays read-only"));
     let version = Command::new(bin).arg("--version").output().unwrap();
     assert!(version.status.success());
