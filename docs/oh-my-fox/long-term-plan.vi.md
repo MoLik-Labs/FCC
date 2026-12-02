@@ -201,8 +201,17 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   + approval được in ra stderr), MCP stdio giữ read-only. Session approval
   protocol hiện có được dùng thật lần đầu. 53 Rust tests, fmt, Clippy và
   MCP SDK roundtrip pass; chi tiết và giới hạn trong
-  `docs/oh-my-fox/verification.md`. Còn mở: per-call approval UI, preview
-  diff, conflict/retry UX, nhiều file, Windows rename semantics.
+  `docs/oh-my-fox/verification.md`.
+- **Tiến độ (slice preview, P4):** trước khi duyệt một lời gọi `edit_file`,
+  Chat CLI in preview bounded dạng unified (path, số byte, hunk header, 2
+  dòng context, `-`/`+`) chạy qua TẤT CẢ check của edit (giới hạn, symlink,
+  SHA-256 precondition, exactly-one-occurrence) — lời gọi sẽ fail ngay bây
+  giờ được báo đúng lỗi đó thay vì diff không bao giờ apply. Tối đa 24 dòng ×
+  200 byte, cắt trên ranh giới UTF-8 với marker `[truncated]`/`[… N more …]`;
+  không đụng tới file; loading và định vị match dùng chung với `edit_file`.
+  Rust tests + e2e run-test pin rendering, fail-parity, bounds, no-mutation.
+  Còn mở: per-call approval UI tương tác, conflict/retry UX, nhiều file,
+  Windows rename semantics.
 
 ### P5 — Chạy test/lệnh và cô lập
 
