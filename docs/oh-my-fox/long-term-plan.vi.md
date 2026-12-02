@@ -238,6 +238,12 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   `kill -9 -<pid>` (std `process_group(0)`, không unsafe), evidence
   exit/signal/duration/stdout/stderr. Warning residual risk in ra stderr
   khi bật; `--ask-edit` duyệt từng call cho run_command như edit_file.
+  Một lỗi thật đã bị CI bắt: `try_call` yêu cầu `path` trước khi tới nhánh
+  `run_command` nên mọi lời gọi trả `invalid tool arguments` thay vì chạy
+  hay refuse; dispatch đã chuyển lên sau validation và trước check `path`.
+  CI xanh toàn OS (fmt/clippy/test Linux+macOS+Windows, pytest, playwright,
+  docs — 33 check pass trên head `c463359`); Unix chạy 6 test exec, Windows
+  pin đúng refusal.
 
 ### P5 — Chạy test/lệnh và cô lập
 
