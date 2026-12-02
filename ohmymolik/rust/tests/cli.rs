@@ -8,8 +8,12 @@ fn help_version_and_invalid_arguments_are_truthful() {
     let text = String::from_utf8(help.stdout).unwrap();
     assert!(text.contains("--allow-edit"));
     assert!(text.contains("--ask-edit"));
+    assert!(text.contains("--allow-unsafe-execution"));
     assert!(text.contains("SHA-256"));
-    assert!(text.contains("Command execution is not implemented"));
+    assert!(
+        text.contains("Network and filesystem isolation are not implemented"),
+        "{text}"
+    );
     assert!(text.contains("The MCP server always stays read-only"));
     let version = Command::new(bin).arg("--version").output().unwrap();
     assert!(version.status.success());
@@ -50,6 +54,23 @@ fn help_version_and_invalid_arguments_are_truthful() {
         .unwrap();
     assert_eq!(duplicate.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate --ask-edit"));
+    let duplicate = Command::new(bin)
+        .args([
+            "run",
+            "--endpoint",
+            "http://127.0.0.1:9",
+            "--model",
+            "m",
+            "--workspace",
+            ".",
+            "--allow-unsafe-execution",
+            "--allow-unsafe-execution",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(duplicate.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&duplicate.stderr);
+    assert!(text.contains("duplicate --allow-unsafe-execution"));
     let exclusive = Command::new(bin)
         .args([
             "run",

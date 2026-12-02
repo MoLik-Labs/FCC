@@ -57,13 +57,13 @@ fn parse_checks_protocol_and_refuses_incomplete_or_mixed_results() {
     ] {
         assert!(parse(value).is_err());
     }
-    assert!(request_body("", &[], false).is_err());
+    assert!(request_body("", &[], false, false).is_err());
 }
 
 #[test]
 fn chat_advertises_paginated_read_schema() {
     let request: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
     let range = request["tools"]
         .as_array()
         .unwrap()
@@ -83,7 +83,7 @@ fn chat_advertises_paginated_read_schema() {
 #[test]
 fn chat_advertises_byte_chunk_schema() {
     let request: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
     let chunk = request["tools"]
         .as_array()
         .unwrap()
@@ -101,16 +101,40 @@ fn chat_advertises_byte_chunk_schema() {
 }
 
 #[test]
+#[test]
+fn run_command_is_advertised_only_when_execution_is_allowed() {
+    let plain: serde_json::Value =
+        serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
+    let tools = plain["tools"].as_array().unwrap();
+    assert!(tools.iter().all(|t| t["function"]["name"] != "run_command"));
+    let prompt = plain["messages"][0]["content"].as_str().unwrap();
+    assert!(prompt.contains("Never claim to have modified or executed"));
+
+    let executing: serde_json::Value =
+        serde_json::from_slice(&request_body("test", &[], false, true).unwrap()).unwrap();
+    let tools = executing["tools"].as_array().unwrap();
+    let exec = tools
+        .iter()
+        .find(|t| t["function"]["name"] == "run_command")
+        .expect("run_command must be advertised when execution is allowed");
+    assert_eq!(
+        exec["function"]["parameters"]["required"],
+        json!(["argv", "cwd", "timeout_ms"])
+    );
+    let prompt = executing["messages"][0]["content"].as_str().unwrap();
+    assert!(prompt.contains("empty environment"));
+}
+
 fn edit_tool_is_advertised_only_when_editing_is_allowed() {
     let plain: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
     let tools = plain["tools"].as_array().unwrap();
     assert!(tools.iter().all(|t| t["function"]["name"] != "edit_file"));
     let prompt = plain["messages"][0]["content"].as_str().unwrap();
     assert!(prompt.contains("Never claim to have modified"));
 
     let editing: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[], true).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], true, false).unwrap()).unwrap();
     let tools = editing["tools"].as_array().unwrap();
     let edit = tools
         .iter()

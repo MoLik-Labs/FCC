@@ -21,6 +21,13 @@ const MAX_EDIT_TEXT: usize = 256 * 1024;
 const MAX_PREVIEW_CONTEXT: usize = 2;
 const MAX_PREVIEW_REGION: usize = 8;
 const MAX_PREVIEW_LINE: usize = 200;
+// Execution is opt-in, shell-free, and bounded on every axis it exposes.
+const MAX_EXEC_ARGV: usize = 8;
+const MAX_EXEC_ARG_BYTES: usize = 4096;
+// 5 KiB per stream: JSON escaping can grow each byte sixfold and the whole
+// result must stay inside the session's 64 KiB tool-result budget.
+#[cfg(unix)]
+const MAX_EXEC_OUTPUT: usize = 5 * 1024;
 // A search walks a bounded tree and returns a bounded number of numbered lines.
 const MAX_SEARCH_FILES: usize = 400;
 const MAX_SEARCH_FILE: u64 = 1024 * 1024;
@@ -70,6 +77,12 @@ struct SearchState<'q> {
     truncated: bool,
 }
 
+/// The schema for the opt-in execution tool; never part of the read-only
+/// `tool_specs` and never advertised by the MCP server.
+pub fn run_command_spec() -> Value {
+    json!({"name":"run_command","description":"Start one program with no shell, an empty environment, a workspace-relative cwd, captured output capped per stream and a hard timeout that kills the process group. Refused where execution support is unavailable.","parameters":{"type":"object","properties":{"argv":{"type":"array","items":{"type":"string","minLength":1},"minItems":1,"maxItems":8},"cwd":{"type":"string"},"timeout_ms":{"type":"integer","minimum":100,"maximum":120000}},"required":["argv","cwd","timeout_ms"],"additionalProperties":false}})
+}
+
 /// The schema for the opt-in edit tool; never part of the read-only `tool_specs`.
 pub fn edit_tool_spec() -> Value {
     json!({"name":"edit_file","description":"Replace one exact occurrence of old_text in a UTF-8 workspace file. Requires expected_sha256, the lowercase SHA-256 of the current file content, so read the file first. Fails when the content changed or old_text does not appear exactly once.","parameters":{"type":"object","properties":{"path":{"type":"string"},"old_text":{"type":"string","minLength":1},"new_text":{"type":"string"},"expected_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["path","old_text","new_text","expected_sha256"],"additionalProperties":false}})
@@ -79,6 +92,25 @@ pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
     let Some(args) = value.as_object() else {
         return false;
     };
+    if name == "run_command" {
+        return args.len() == 3
+            && args.get("argv").and_then(Value::as_array).is_some_and(|argv| {
+                !argv.is_empty()
+                    && argv.len() <= MAX_EXEC_ARGV
+                    && argv.iter().all(|item| {
+                        item.as_str().is_some_and(|word| {
+                            !word.is_empty()
+                                && word.len() <= MAX_EXEC_ARG_BYTES
+                                && !word.contains('\0')
+                        })
+                    })
+            })
+            && args.get("cwd").and_then(Value::as_str).is_some()
+            && args
+                .get("timeout_ms")
+                .and_then(Value::as_u64)
+                .is_some_and(|ms| (100..=120000).contains(&ms));
+    }
     if args.get("path").and_then(Value::as_str).is_none() {
         return false;
     }
@@ -131,6 +163,7 @@ fn is_git_metadata(name: &std::ffi::OsStr) -> bool {
 pub struct Workspace {
     root: PathBuf,
     editing: bool,
+    executing: bool,
 }
 
 impl Workspace {
@@ -148,6 +181,7 @@ impl Workspace {
         Ok(Self {
             root,
             editing: false,
+            executing: false,
         })
     }
 
@@ -160,6 +194,19 @@ impl Workspace {
 
     pub fn allow_editing_if(mut self, enabled: bool) -> Self {
         self.editing = self.editing || enabled;
+        self
+    }
+
+    /// Opt in to `run_command`. The MCP server never calls this; execution
+    /// stays off there. Consent comes from the human via
+    /// `--allow-unsafe-execution`, and the tool stays refused on platforms
+    /// without process-tree support.
+    pub fn allow_executing(self) -> Self {
+        self.allow_executing_if(true)
+    }
+
+    pub fn allow_executing_if(mut self, enabled: bool) -> Self {
+        self.executing = self.executing || enabled;
         self
     }
 
@@ -223,6 +270,9 @@ impl Workspace {
         }
         if name == "search_files" {
             return self.search_files(path, args["query"].as_str().unwrap_or(""));
+        }
+        if name == "run_command" {
+            return self.run_command(args);
         }
         self.call_path(name, path)
     }
@@ -418,6 +468,105 @@ impl Workspace {
         }
         let at = single_match_offset(&text, old_text)?;
         Ok(render_edit_preview(path, &text, at, old_text, new_text))
+    }
+
+    /// Starts exactly one program, without a shell, with an empty
+    /// environment, inside a workspace directory. Output is captured with a
+    /// per-stream cap and the process group ends at the timeout. The tool is
+    /// refused before doing anything on platforms without support.
+    fn run_command(&self, args: &Value) -> Result<String, &'static str> {
+        if !self.executing {
+            return Err("execution is not enabled for this workspace");
+        }
+        #[cfg(unix)]
+        {
+            self.run_command_unix(args)
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = args;
+            Err("execution is not available on this platform")
+        }
+    }
+
+    #[cfg(unix)]
+    fn run_command_unix(&self, args: &Value) -> Result<String, &'static str> {
+        use std::os::unix::process::{CommandExt, ExitStatusExt};
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        let argv: Vec<&str> = args["argv"]
+            .as_array()
+            .expect("validated argv")
+            .iter()
+            .map(|item| item.as_str().unwrap_or(""))
+            .collect();
+        let cwd = self.resolve(args["cwd"].as_str().unwrap_or(""))?;
+        if !cwd.is_dir() {
+            return Err("path is not a directory");
+        }
+        let timeout = Duration::from_millis(args["timeout_ms"].as_u64().unwrap_or(0));
+        let mut command = Command::new(&argv[0]);
+        command.args(&argv[1..]);
+        command.current_dir(&cwd);
+        // The environment starts empty: nothing leaks from the CLI process,
+        // and the child inherits no credentials or locale surprises.
+        command.env_clear();
+        command.stdin(Stdio::null());
+        command.stdout(Stdio::piped());
+        command.stderr(Stdio::piped());
+        // The child leads its own group so the timeout ends the whole tree.
+        command.process_group(0);
+        let mut child = command.spawn().map_err(|_| "cannot start program")?;
+        let stdout = drain(child.stdout.take().expect("piped stdout"), MAX_EXEC_OUTPUT);
+        let stderr = drain(child.stderr.take().expect("piped stderr"), MAX_EXEC_OUTPUT);
+        let started = Instant::now();
+        let deadline = started + timeout;
+        let mut timed_out = false;
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) => {
+                    if Instant::now() >= deadline {
+                        timed_out = true;
+                        if Command::new("kill")
+                            .arg("-9")
+                            .arg(format!("-{}", child.id()))
+                            .output()
+                            .is_err()
+                        {
+                            let _ = child.kill();
+                        }
+                        break child
+                            .wait()
+                            .map_err(|_| "cannot collect exit status")?;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(_) => return Err("cannot collect exit status"),
+            }
+        };
+        let duration = started.elapsed();
+        let (stdout_bytes, stdout_truncated) =
+            stdout.join().map_err(|_| "cannot capture output")?;
+        let (stderr_bytes, stderr_truncated) =
+            stderr.join().map_err(|_| "cannot capture output")?;
+        let signal = status.signal().map(|code| match code {
+            9 => "SIGKILL".to_string(),
+            15 => "SIGTERM".to_string(),
+            other => format!("SIG{other}"),
+        });
+        Ok(json!({
+            "exit": status.code(),
+            "signal": signal,
+            "timed_out": timed_out,
+            "duration_ms": duration.as_millis() as u64,
+            "stdout": String::from_utf8_lossy(&stdout_bytes),
+            "stdout_truncated": stdout_truncated,
+            "stderr": String::from_utf8_lossy(&stderr_bytes),
+            "stderr_truncated": stderr_truncated,
+        })
+        .to_string())
     }
 
     /// Loads the file an edit would rewrite under every read-side rule the
@@ -624,6 +773,34 @@ impl Workspace {
             _ => Err("unknown tool"),
         }
     }
+}
+
+/// Collects one output stream up to `cap` bytes, then keeps draining so the
+/// child can finish even when it writes far more than the cap.
+#[cfg(unix)]
+fn drain(
+    stream: impl std::io::Read + Send + 'static,
+    cap: usize,
+) -> std::thread::JoinHandle<(Vec<u8>, bool)> {
+    std::thread::spawn(move || {
+        let mut out = Vec::new();
+        let mut truncated = false;
+        let mut reader = stream;
+        let mut chunk = [0u8; 4096];
+        loop {
+            match reader.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let room = cap.saturating_sub(out.len());
+                    let take = n.min(room);
+                    out.extend_from_slice(&chunk[..take]);
+                    truncated = truncated || take < n;
+                }
+                Err(_) => break,
+            }
+        }
+        (out, truncated)
+    })
 }
 
 /// Locates the one occurrence an edit replaces. Previews and edits must agree

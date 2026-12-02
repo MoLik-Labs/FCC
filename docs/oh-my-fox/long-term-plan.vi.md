@@ -228,8 +228,16 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   theo allowlist, output cap 16 KiB, timeout 100–120 s), thang isolation
   fail-closed kèm capability matrix theo OS (network-deny bắt buộc; macOS/
   Windows thiếu primitive → tool tắt trừ khi unsafe flag), cancellation
-  bằng process-group/Job Object, residual risk khai báo. Chưa hiện thực;
-  help vẫn nói thật 'Command execution is not implemented.'
+  bằng process-group/Job Object, residual risk khai báo.
+- **Tiến độ (slice chạy lệnh đầu, P5):** `run_command` — opt-in qua
+  `--allow-unsafe-execution` (Unix; nền tảng thiếu primitive refuse rõ,
+  MCP không bao giờ quảng cáo): exec trực tiếp không shell, argv 1–8 chuỗi
+  ≤4096 byte không NUL, cwd qua `resolve()` (chặn traversal/symlink/git),
+  env RỖNG, stdin đóng, output 5 KiB/luồng có cờ truncated (budget-safe với
+  64 KiB result), timeout 100–120000 ms poll 10 ms, group-kill SIGKILL qua
+  `kill -9 -<pid>` (std `process_group(0)`, không unsafe), evidence
+  exit/signal/duration/stdout/stderr. Warning residual risk in ra stderr
+  khi bật; `--ask-edit` duyệt từng call cho run_command như edit_file.
 
 ### P5 — Chạy test/lệnh và cô lập
 

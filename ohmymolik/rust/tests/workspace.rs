@@ -746,3 +746,133 @@ mod search {
             .starts_with("{\"matches\":[]"));
     }
 }
+
+mod exec {
+    use super::temp;
+    use oh_my_molik::workspace::Workspace;
+    use std::fs;
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
+
+    fn exec_args(argv: &[&str], cwd: &str, timeout: u64) -> String {
+        serde_json::json!({"argv": argv, "cwd": cwd, "timeout_ms": timeout}).to_string()
+    }
+
+    #[test]
+    fn exec_requires_the_explicit_opt_in() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap();
+        let reply = workspace.call("run_command", &exec_args(&["echo", "hi"], "sub", 1000));
+        assert!(
+            reply.starts_with("error: execution is not enabled"),
+            "{reply}"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn exec_is_refused_where_unsupported() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call("run_command", &exec_args(&["echo", "hi"], "sub", 1000));
+        assert_eq!(reply, "error: execution is not available on this platform");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_reports_program_evidence_without_inheriting_the_environment() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply =
+            workspace.call("run_command", &exec_args(&["echo", "harness"], "sub", 1000));
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0));
+        assert_eq!(evidence["timed_out"], serde_json::json!(false));
+        assert_eq!(evidence["stdout"], serde_json::json!("harness\n"));
+        assert_eq!(evidence["stderr"], serde_json::json!(""));
+        let reply = workspace.call("run_command", &exec_args(&["env"], ".", 1000));
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0));
+        assert_eq!(evidence["stdout"], serde_json::json!(""));
+        let reply = workspace.call("run_command", &exec_args(&["false"], ".", 1000));
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(1));
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(&["sh", "-c", "echo out; echo err 1>&2; exit 3"], ".", 1000),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(3));
+        assert_eq!(evidence["stdout"], serde_json::json!("out\n"));
+        assert_eq!(evidence["stderr"], serde_json::json!("err\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_kills_the_process_group_at_the_timeout() {
+        let root = temp();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call("run_command", &exec_args(&["sh", "-c", "sleep 30"], ".", 200));
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["timed_out"], serde_json::json!(true));
+        assert_eq!(evidence["signal"], serde_json::json!("SIGKILL"));
+        let duration = evidence["duration_ms"].as_u64().unwrap();
+        assert!(duration >= 200, "{duration}");
+        assert!(duration < 10000, "{duration}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_truncates_oversized_output_with_explicit_flags() {
+        let root = temp();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(&["sh", "-c", "seq 1 100000"], ".", 2000),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0));
+        assert_eq!(evidence["stdout_truncated"], serde_json::json!(true));
+        assert_eq!(evidence["stderr_truncated"], serde_json::json!(false));
+        let stdout = evidence["stdout"].as_str().unwrap();
+        assert_eq!(stdout.len(), 5 * 1024);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_validates_the_cwd_like_every_other_path() {
+        let root = temp();
+        fs::write(root.join("file.txt"), "text").unwrap();
+        fs::create_dir(root.join("real")).unwrap();
+        symlink(root.join("real"), root.join("link")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&["echo", "x"], "../out", 1000)),
+            "error: path must be relative and cannot traverse parents"
+        );
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&["echo", "x"], "missing", 1000)),
+            "error: path is unavailable"
+        );
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&["echo", "x"], "file.txt", 1000)),
+            "error: path is not a directory"
+        );
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&["echo", "x"], "link", 1000)),
+            "error: symlinks are not supported"
+        );
+        let too_many: Vec<&str> = std::iter::repeat("x").take(9).collect();
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&too_many, ".", 1000)),
+            "error: invalid tool arguments"
+        );
+        assert_eq!(
+            workspace.call("run_command", &exec_args(&["echo", "x"], ".", 50)),
+            "error: invalid tool arguments"
+        );
+    }
+}

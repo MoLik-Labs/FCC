@@ -368,3 +368,26 @@ Windows, where a read-only target cannot be atomically replaced at all, the
 edit path now refuses up front with "file is read-only" — before any bytes
 are written — instead of failing at the rename step, and the preview reports
 the same failure because both share the same loader.
+
+## Bounded shell-free execution (P5, first slice)
+
+`run_command` — opt-in through `--allow-unsafe-execution`, mutation access,
+never advertised by the MCP server — starts exactly one program without a
+shell: the argv array (1–8 non-empty strings of at most 4096 bytes each, no
+NUL) is passed to `exec` directly, the child environment starts empty so
+nothing leaks from the CLI process, stdin is closed, and cwd must resolve
+like every other workspace path (no traversal, no symlinks, no git
+metadata, must be a directory). Output is captured per stream up to 5 KiB —
+sized so the worst-case JSON escaping of both streams stays inside the
+session's 64 KiB result budget — with explicit `*_truncated` flags while the
+reader keeps draining so a chatty child never blocks. The child leads its
+own process group; at the timeout (100–120000 ms, polled every 10 ms) the
+whole group receives SIGKILL and the result reports `timed_out`, the signal
+name and the duration. On platforms without process-tree support the tool
+refuses before doing anything. Residual risk is stated on stderr when the
+flag is set and in the spec: no network or filesystem isolation yet, so the
+flag is named for what it is. The approval prompt prints an exec preview
+(argv, cwd, timeout, empty environment) and `--ask-edit` covers per-call
+approval for run_command exactly as it does for edit_file. Tests pin the
+opt-in default, the evidence contract, the empty environment, the group
+kill, truncation, cwd validation and the cross-platform refusal.

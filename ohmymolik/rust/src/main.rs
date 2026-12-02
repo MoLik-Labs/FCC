@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use std::path::Path;
 
 fn help() {
-    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit | --ask-edit] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit or --ask-edit the tools are read-only. With either\nflag the model may propose edit_file, each call is approved for this run\nonly, and the edit applies only when old_text occurs exactly once and the\nfile's current SHA-256 matches expected_sha256. --allow-edit approves every\ncall up front; --ask-edit prints the preview and reads one decision from\nstdin, denying anything that is not an explicit y or yes. --ask-edit cannot\nread approvals after --prompt-stdin, so give the prompt as an argument.\nCommand execution is not implemented.\nThe MCP server always stays read-only.");
+    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit | --ask-edit] [--allow-unsafe-execution] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit or --ask-edit the tools are read-only. With either\nflag the model may propose edit_file, each call is approved for this run\nonly, and the edit applies only when old_text occurs exactly once and the\nfile's current SHA-256 matches expected_sha256. --allow-edit approves every\ncall up front; --ask-edit prints the preview and reads one decision from\nstdin, denying anything that is not an explicit y or yes; it covers\nrun_command too. --ask-edit cannot read approvals after --prompt-stdin, so\ngive the prompt as an argument.\n--allow-unsafe-execution additionally advertises run_command (Unix only):\nthe program starts without a shell, with an empty environment, a\nworkspace-relative cwd, captured output capped per stream and a hard\ntimeout that ends the process group. Network and filesystem isolation are\nnot implemented, so treat it as unsafe; platforms without support refuse.\nThe MCP server always stays read-only.");
 }
 
 fn clean_terminal(text: &str) -> String {
@@ -28,6 +28,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let mut max_turns = 8usize;
     let (mut prompt, mut stdin) = (None, false);
     let (mut allow_edit, mut ask_edit) = (false, false);
+    let mut unsafe_exec = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -48,6 +49,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("duplicate --ask-edit".into());
                 }
                 ask_edit = true;
+            }
+            "--allow-unsafe-execution" => {
+                if unsafe_exec {
+                    return Err("duplicate --allow-unsafe-execution".into());
+                }
+                unsafe_exec = true;
             }
             "--endpoint" | "--model" | "--workspace" | "--max-turns" => {
                 let value = args.get(i + 1).ok_or("missing option value")?.clone();
@@ -115,7 +122,8 @@ fn run(args: &[String]) -> Result<(), String> {
     let editing = allow_edit || ask_edit;
     let workspace = Workspace::new(Path::new(&workspace))
         .map_err(str::to_owned)?
-        .allow_editing_if(editing);
+        .allow_editing_if(editing)
+        .allow_executing_if(unsafe_exec);
     let mut session = Session::new(
         prompt,
         {
@@ -147,6 +155,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     access: Access::Mutating,
                 });
             }
+            if unsafe_exec {
+                tools.push(Tool {
+                    name: "run_command".into(),
+                    access: Access::Mutating,
+                });
+            }
             tools
         },
         Limits {
@@ -165,10 +179,22 @@ fn run(args: &[String]) -> Result<(), String> {
     if endpoint.starts_with("http://") {
         eprintln!("Warning: HTTP does not encrypt prompts, files or the API key. Prefer HTTPS or a protected tunnel.");
     }
+    if unsafe_exec {
+        eprintln!(
+            "Warning: run_command has no network or filesystem isolation yet. It runs any program without a shell, with an empty environment, inside the workspace."
+        );
+    }
     loop {
         match session.action() {
             Action::AskModel => {
-                let reply = chat::complete(&endpoint, &model, &key, session.messages(), editing)?;
+                let reply = chat::complete(
+                    &endpoint,
+                    &model,
+                    &key,
+                    session.messages(),
+                    editing,
+                    unsafe_exec,
+                )?;
                 session.accept(reply).map_err(|e| e.to_string())?;
             }
             Action::RequestApproval(call) => {
@@ -185,13 +211,27 @@ fn run(args: &[String]) -> Result<(), String> {
                         }
                     }
                 }
+                if call.name == "run_command" {
+                    if let Ok(args) = serde_json::from_str::<serde_json::Value>(&call.arguments) {
+                        eprintln!(
+                            "exec preview argv={} cwd={} timeout={} ms env=empty",
+                            args["argv"], args["cwd"], args["timeout_ms"]
+                        );
+                    }
+                }
                 let approved = if ask_edit {
                     ask_for_decision()
                 } else {
+                    let consent = if call.name == "run_command" {
+                        "--allow-unsafe-execution was set"
+                    } else {
+                        "--allow-edit was set"
+                    };
                     eprintln!(
-                        "Approving {} ({} bytes of arguments) for this run because --allow-edit was set.",
+                        "Approving {} ({} bytes of arguments) for this run because {}.",
                         call.name,
-                        call.arguments.len()
+                        call.arguments.len(),
+                        consent
                     );
                     true
                 };
@@ -248,7 +288,7 @@ fn main() {
     match words.as_slice() {
         [] | ["--help" | "-h"] => help(),
         ["--version" | "-V"] => println!(
-            "oh-my-molik {} (experimental, read-only unless --allow-edit or --ask-edit)",
+            "oh-my-molik {} (experimental, read-only unless an opt-in flag is set)",
             env!("CARGO_PKG_VERSION")
         ),
         ["theme", "list"] => {

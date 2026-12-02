@@ -83,6 +83,10 @@ CLI's `--allow-edit` supplies that decision for the whole run, and
 `--ask-edit` reads one decision per call from stdin with default deny. Either
 way the approval is printed to stderr, with a bounded preview of the
 replacement an `edit_file` call would make under its current checks.
+`--allow-unsafe-execution` additionally advertises `run_command`: one
+program per call, no shell, empty environment, workspace-relative cwd,
+per-stream output caps and a hard timeout that ends the process group; it
+stays refused where support is missing and never reaches the MCP server.
 `begin_execution` claims a call once and `record_result` accepts only the
 claimed ID. Calls execute sequentially and every call result is returned in
 model order. There are per-item, transcript, batch and turn limits; lengths

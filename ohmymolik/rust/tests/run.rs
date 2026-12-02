@@ -89,6 +89,11 @@ fn cli_executes_read_only_loop_against_mock_endpoint() {
                 .unwrap()
                 .iter()
                 .all(|t| t["function"]["name"] != "edit_file"));
+            assert!(value["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|t| t["function"]["name"] != "run_command"));
             let reply = if turn == 0 {
                 serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"hello.txt\"}"}}]}}]})
             } else {
@@ -427,5 +432,80 @@ fn ask_edit_denies_by_default_and_applies_only_explicit_yes() {
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         "Interactive flow done.\n"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn allow_unsafe_execution_runs_commands_through_approval() {
+    let root = std::env::temp_dir().join(format!("molik-exec-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let exec_arguments = serde_json::json!({
+        "argv": ["echo", "harness"],
+        "cwd": ".",
+        "timeout_ms": 1000,
+    })
+    .to_string();
+    let server = thread::spawn(move || {
+        for turn in 0..2 {
+            let stream = accept_with_timeout(&listener);
+            let (_headers, body) = request(&stream);
+            let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let reply = if turn == 0 {
+                let tools = value["tools"].as_array().unwrap();
+                assert!(tools.iter().any(|t| t["function"]["name"] == "run_command"));
+                assert!(!tools.iter().any(|t| t["function"]["name"] == "edit_file"));
+                serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"exec1","type":"function","function":{"name":"run_command","arguments":exec_arguments}}]}}]})
+            } else {
+                let result = value["messages"][3]["content"].as_str().unwrap();
+                let evidence: serde_json::Value = serde_json::from_str(result).unwrap();
+                assert_eq!(evidence["exit"], serde_json::json!(0));
+                assert_eq!(evidence["stdout"], serde_json::json!("harness\n"));
+                serde_json::json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Executed and finished."}}]})
+            };
+            respond(&stream, "200 OK", &reply.to_string(), "");
+        }
+    });
+    let mut child = Command::new(env!("CARGO_BIN_EXE_oh-my-molik"))
+        .args([
+            "run",
+            "--endpoint",
+            &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+            "--model",
+            "example",
+            "--workspace",
+            root.to_str().unwrap(),
+            "--allow-unsafe-execution",
+            "run the echo harness",
+        ])
+        .env("OMM_API_KEY", "test-key")
+        .env("NO_PROXY", "127.0.0.1,localhost")
+        .env("no_proxy", "127.0.0.1,localhost")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(b"").unwrap();
+    let output = child.wait_with_output().unwrap();
+    server.join().unwrap();
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("no network or filesystem isolation"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("exec preview argv="), "{stderr}");
+    assert!(stderr.contains("Approving run_command"), "{stderr}");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "Executed and finished.\n"
     );
 }

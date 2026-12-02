@@ -20,8 +20,11 @@ kiểm chứng. `--help` hiện nói thật: "Command execution is not implement
   rỗng, bổ sung qua allowlist cấu hình tĩnh (`PATH` chỉ khi người dùng bật
   rung đó). Không bao giờ truyền `OMM_API_KEY` hoặc biến từ shell của CLI.
 - stdin của process: đóng ngay từ đầu. stdout/stderr: chụp có giới hạn
-  16 KiB mỗi luồng, đánh dấu `truncated` khi vượt; không chụp env/argv vào
-  kết quả nhiều hơn mức cần để tái hiện lệnh.
+  **5 KiB mỗi luồng**, đánh dấu `truncated` khi vượt. Con số này bắt nguồn từ
+  ràng buộc 64 KiB của một tool result trong Session: JSON escape có thể nới
+  mỗi byte lên 6 lần (\u00XX), hai luồng × 5 KiB × 6 ≈ 60 KiB + envelope vẫn
+  nằm trong budget. Thread đọc vẫn hút cạn pipe sau khi đạt cap để con không
+  bao giờ bị chặn khi ghi.
 - Kết quả: `{"exit": <code|null>, "signal": <name|null>, "timed_out": bool,
   "duration_ms": n, "stdout": "...", "stderr": "...", "stdout_truncated":
   bool, "stderr_truncated": bool}`. Kill cả process-group khi timeout.
@@ -56,8 +59,11 @@ Quy tắc:
 
 ## 3. Cancellation và cleanup
 
-- Linux/macOS: child đặt vào process-group riêng (`setpgid(0,0)` ngay khi
-  spawn); timeout/cancel → `SIGKILL` cả group, rồi `waitpid` tái hậu kế.
+- Linux/macOS: child đặt vào process-group riêng (`process_group(0)` của
+  std, không unsafe) ngay khi spawn; timeout/cancel → `SIGKILL` cả group qua
+  `kill -9 -<pid>` (binary `kill` của môi trường CLI; thiếu thì fallback
+  `Child::kill` cho chính child — residual: cháu sống sót khi không có
+  `kill(1)`, đã ghi ở mục 4), rồi `wait` tái hậu kế.
 - Windows: child gắn Job Object với `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   đóng handle là kill toàn cây.
 - Không tái sử dụng process; mỗi call một process, zombie được thu bằng
@@ -77,8 +83,14 @@ Quy tắc:
 
 ## 5. Thứ tự hiện thực dự kiến
 
-1. Rung 1–3 (exec trực tiếp, cwd, process-group kill) + capability detection
-   fail-closed + tests timeout/cancel/output-cap.
+1. **[đã hiện thực — slice đầu, Unix]** Exec trực tiếp không shell, cwd
+   workspace-relative qua `resolve()` (chặn traversal/symlink/git metadata),
+   env rỗng, stdin đóng, output cap 5 KiB/luồng có cờ, timeout 100–120000 ms
+   poll 10 ms, group-kill như mục 3. Windows: refuse rõ
+   "execution is not available on this platform" — fail-closed, không giả
+   vờ. Tests: opt-in deny-by-default, evidence (exit/stdout/stderr), env
+   rỗng, timeout group-kill, truncation, cwd validation, refusal trên nền
+   tảng không hỗ trợ.
 2. Rung resource caps theo OS + tests.
 3. Rung network/filesystem Linux (user namespace) + test breakout hai chiều.
 4. Seatbelt/Job Object cho macOS/Windows hoặc khai báo unsupported.
