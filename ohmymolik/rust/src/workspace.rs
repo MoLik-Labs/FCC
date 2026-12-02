@@ -94,17 +94,20 @@ pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
     };
     if name == "run_command" {
         return args.len() == 3
-            && args.get("argv").and_then(Value::as_array).is_some_and(|argv| {
-                !argv.is_empty()
-                    && argv.len() <= MAX_EXEC_ARGV
-                    && argv.iter().all(|item| {
-                        item.as_str().is_some_and(|word| {
-                            !word.is_empty()
-                                && word.len() <= MAX_EXEC_ARG_BYTES
-                                && !word.contains('\0')
+            && args
+                .get("argv")
+                .and_then(Value::as_array)
+                .is_some_and(|argv| {
+                    !argv.is_empty()
+                        && argv.len() <= MAX_EXEC_ARGV
+                        && argv.iter().all(|item| {
+                            item.as_str().is_some_and(|word| {
+                                !word.is_empty()
+                                    && word.len() <= MAX_EXEC_ARG_BYTES
+                                    && !word.contains('\0')
+                            })
                         })
-                    })
-            })
+                })
             && args.get("cwd").and_then(Value::as_str).is_some()
             && args
                 .get("timeout_ms")
@@ -537,9 +540,7 @@ impl Workspace {
                         {
                             let _ = child.kill();
                         }
-                        break child
-                            .wait()
-                            .map_err(|_| "cannot collect exit status")?;
+                        break child.wait().map_err(|_| "cannot collect exit status")?;
                     }
                     std::thread::sleep(Duration::from_millis(10));
                 }

@@ -786,8 +786,7 @@ mod exec {
         let root = temp();
         fs::create_dir(root.join("sub")).unwrap();
         let workspace = Workspace::new(&root).unwrap().allow_executing();
-        let reply =
-            workspace.call("run_command", &exec_args(&["echo", "harness"], "sub", 1000));
+        let reply = workspace.call("run_command", &exec_args(&["echo", "harness"], "sub", 1000));
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
         assert_eq!(evidence["exit"], serde_json::json!(0));
         assert_eq!(evidence["timed_out"], serde_json::json!(false));
@@ -815,7 +814,10 @@ mod exec {
     fn exec_kills_the_process_group_at_the_timeout() {
         let root = temp();
         let workspace = Workspace::new(&root).unwrap().allow_executing();
-        let reply = workspace.call("run_command", &exec_args(&["sh", "-c", "sleep 30"], ".", 200));
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(&["sh", "-c", "sleep 30"], ".", 200),
+        );
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
         assert_eq!(evidence["timed_out"], serde_json::json!(true));
         assert_eq!(evidence["signal"], serde_json::json!("SIGKILL"));
