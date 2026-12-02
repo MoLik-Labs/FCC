@@ -461,8 +461,8 @@ fn allow_unsafe_execution_runs_commands_through_approval() {
             } else {
                 let result = value["messages"][3]["content"].as_str().unwrap();
                 let evidence: serde_json::Value = serde_json::from_str(result).unwrap();
-                assert_eq!(evidence["exit"], serde_json::json!(0));
-                assert_eq!(evidence["stdout"], serde_json::json!("harness\n"));
+                assert_eq!(evidence["exit"], serde_json::json!(0), "{result}");
+                assert_eq!(evidence["stdout"], serde_json::json!("harness\n"), "{result}");
                 serde_json::json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Executed and finished."}}]})
             };
             respond(&stream, "200 OK", &reply.to_string(), "");

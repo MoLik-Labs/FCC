@@ -537,7 +537,19 @@ impl Workspace {
         // starts; a platform that rejects one fails the spawn rather than
         // running without its limits.
         exec_caps::apply(&mut command);
-        let mut child = command.spawn().map_err(|_| "cannot start program")?;
+        // A refused cap or a missing program stays fail-closed but returns
+        // JSON evidence the model can quote, including the OS error that
+        // explains why nothing ran.
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                return Ok(json!({
+                    "error": "cannot start program",
+                    "os_error": error.to_string(),
+                })
+                .to_string())
+            }
+        };
         let stdout = drain(child.stdout.take().expect("piped stdout"), MAX_EXEC_OUTPUT);
         let stderr = drain(child.stderr.take().expect("piped stderr"), MAX_EXEC_OUTPUT);
         let started = Instant::now();
@@ -817,22 +829,26 @@ mod exec_caps {
         // through a local macro that keeps each platform's types intact
         // instead of casting everything through one fixed type.
         macro_rules! cap {
-            ($resource:expr, $value:expr) => {{
+            ($name:literal, $resource:expr, $value:expr) => {{
                 let limit = libc::rlimit {
                     rlim_cur: $value as libc::rlim_t,
                     rlim_max: $value as libc::rlim_t,
                 };
                 if libc::setrlimit($resource, &limit) != 0 {
-                    return Err(io::Error::last_os_error());
+                    let raw = io::Error::last_os_error();
+                    return Err(io::Error::other(format!(
+                        "resource cap refused: {} ({})",
+                        $name, raw
+                    )));
                 }
             }};
         }
         unsafe {
             command.pre_exec(|| -> io::Result<()> {
-                cap!(libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES);
-                cap!(libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
-                cap!(libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);
-                cap!(libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES);
+                cap!("RLIMIT_AS", libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES);
+                cap!("RLIMIT_CPU", libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
+                cap!("RLIMIT_FSIZE", libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);
+                cap!("RLIMIT_NOFILE", libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES);
                 Ok(())
             });
         }
