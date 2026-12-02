@@ -18,9 +18,13 @@ occurrence of `old_text` is replaced only when the supplied `expected_sha256`
 matches the file's current SHA-256, the file is UTF-8 and at most 1 MiB, and
 the replacement is written to a temporary file in the same directory and
 renamed over the target. Consent is per-run (`--allow-edit`), not per-call;
-denial by default still applies when the flag is absent, and every approval is
-printed to stderr. It still has **no shell, sandbox, approval UI, TUI, theme
-persistence or session persistence**, and is not yet a complete coding agent.
+denial by default still applies when the flag is absent. Every approval is
+printed to stderr, and `edit_file` approvals are preceded by a bounded preview
+of the exact replacement under the same checks the edit applies — a stale
+hash, a missing match or a binary file is reported as it would fail rather
+than rendered as a diff. It still has **no shell, sandbox, interactive
+approval UI, TUI, theme persistence or session persistence**, and is not yet a
+complete coding agent.
 The earlier Go
 prototype is retained at [`../ohmyfox/`](../ohmyfox/README.md), with its
 historical path and `OMF_API_KEY` unchanged for compatibility.

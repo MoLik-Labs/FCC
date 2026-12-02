@@ -17,6 +17,10 @@ const MAX_PAGE_LINES: u64 = 200;
 // Editing rewrites the whole file, so its bound stays tighter than the read scan.
 const MAX_EDIT_FILE: u64 = 1024 * 1024;
 const MAX_EDIT_TEXT: usize = 256 * 1024;
+// The approval preview renders a bounded hunk, never the whole replacement.
+const MAX_PREVIEW_CONTEXT: usize = 2;
+const MAX_PREVIEW_REGION: usize = 8;
+const MAX_PREVIEW_LINE: usize = 200;
 // A search walks a bounded tree and returns a bounded number of numbered lines.
 const MAX_SEARCH_FILES: usize = 400;
 const MAX_SEARCH_FILE: u64 = 1024 * 1024;
@@ -352,38 +356,12 @@ impl Workspace {
         if old_text.is_empty() || old_text.len() > MAX_EDIT_TEXT || new_text.len() > MAX_EDIT_TEXT {
             return Err("edit text exceeds size limits");
         }
-        let resolved = self.resolve(path)?;
-        let info = fs::symlink_metadata(&resolved).map_err(|_| "path is unavailable")?;
-        if !info.file_type().is_file() {
-            return Err("path is not a regular file");
-        }
-        let mut bytes = Vec::new();
-        File::open(&resolved)
-            .and_then(|file| file.take(MAX_EDIT_FILE + 1).read_to_end(&mut bytes))
-            .map_err(|_| "cannot read file")?;
-        if bytes.len() as u64 > MAX_EDIT_FILE {
-            return Err("file exceeds edit size limit");
-        }
-        if bytes.contains(&0) {
-            return Err("file is not UTF-8 text");
-        }
-        let text = String::from_utf8(bytes).map_err(|_| "file is not UTF-8 text")?;
+        let (resolved, text) = self.load_editable(path)?;
         let actual = sha256::hex_lowercase(&sha256::digest(text.as_bytes()));
         if !same_digest(&actual, expected_sha256) {
             return Err("file changed since it was read; read it again first");
         }
-        let matches: Vec<usize> = text
-            .match_indices(old_text)
-            .map(|(offset, _)| offset)
-            .collect();
-        if matches.len() != 1 {
-            return Err(if matches.is_empty() {
-                "old text not found; read the file again"
-            } else {
-                "old text appears more than once; include more surrounding text"
-            });
-        }
-        let at = matches[0];
+        let at = single_match_offset(&text, old_text)?;
         let mut updated = String::with_capacity(text.len() - old_text.len() + new_text.len());
         updated.push_str(&text[..at]);
         updated.push_str(new_text);
@@ -407,6 +385,57 @@ impl Workspace {
             "new_sha256": sha256::hex_lowercase(&sha256::digest(updated.as_bytes())),
         })
         .to_string())
+    }
+
+    /// Renders, for the approval prompt, the exact replacement a proposed
+    /// `edit_file` call would make if it executed now. Every check the edit
+    /// performs runs here first, so a preview either shows the change or
+    /// reports the same failure the edit would return. Read-only: no file is
+    /// touched and the rendered hunk is bounded in lines and bytes.
+    pub fn preview_edit(&self, arguments: &str) -> Result<String, &'static str> {
+        let args: Value = serde_json::from_str(arguments).map_err(|_| "invalid tool arguments")?;
+        if !valid_tool_arguments("edit_file", &args) {
+            return Err("invalid tool arguments");
+        }
+        if !self.editing {
+            return Err("editing is not enabled for this workspace");
+        }
+        let path = args["path"].as_str().ok_or("invalid tool arguments")?;
+        let old_text = args["old_text"].as_str().unwrap_or("");
+        let new_text = args["new_text"].as_str().unwrap_or("");
+        let expected_sha256 = args["expected_sha256"].as_str().unwrap_or("");
+        if old_text.is_empty() || old_text.len() > MAX_EDIT_TEXT || new_text.len() > MAX_EDIT_TEXT {
+            return Err("edit text exceeds size limits");
+        }
+        let (_resolved, text) = self.load_editable(path)?;
+        let actual = sha256::hex_lowercase(&sha256::digest(text.as_bytes()));
+        if !same_digest(&actual, expected_sha256) {
+            return Err("file changed since it was read; read it again first");
+        }
+        let at = single_match_offset(&text, old_text)?;
+        Ok(render_edit_preview(path, &text, at, old_text, new_text))
+    }
+
+    /// Loads the file an edit would rewrite under every read-side rule the
+    /// edit enforces, so previews and edits observe the same failures.
+    fn load_editable(&self, path: &str) -> Result<(PathBuf, String), &'static str> {
+        let resolved = self.resolve(path)?;
+        let info = fs::symlink_metadata(&resolved).map_err(|_| "path is unavailable")?;
+        if !info.file_type().is_file() {
+            return Err("path is not a regular file");
+        }
+        let mut bytes = Vec::new();
+        File::open(&resolved)
+            .and_then(|file| file.take(MAX_EDIT_FILE + 1).read_to_end(&mut bytes))
+            .map_err(|_| "cannot read file")?;
+        if bytes.len() as u64 > MAX_EDIT_FILE {
+            return Err("file exceeds edit size limit");
+        }
+        if bytes.contains(&0) {
+            return Err("file is not UTF-8 text");
+        }
+        let text = String::from_utf8(bytes).map_err(|_| "file is not UTF-8 text")?;
+        Ok((resolved, text))
     }
 
     fn write_replacement(
@@ -580,4 +609,102 @@ impl Workspace {
             _ => Err("unknown tool"),
         }
     }
+}
+
+/// Locates the one occurrence an edit replaces. Previews and edits must agree
+/// on this or the approval would show a different change than the one applied.
+fn single_match_offset(text: &str, old_text: &str) -> Result<usize, &'static str> {
+    let matches: Vec<usize> = text
+        .match_indices(old_text)
+        .map(|(offset, _)| offset)
+        .collect();
+    match matches.as_slice() {
+        [at] => Ok(*at),
+        [] => Err("old text not found; read the file again"),
+        _ => Err("old text appears more than once; include more surrounding text"),
+    }
+}
+
+/// Builds the bounded unified-style hunk shown at approval time. Context lines
+/// keep the change locatable; long lines and large regions are cut with
+/// explicit markers so the prompt stays readable on any terminal.
+fn render_edit_preview(
+    path: &str,
+    text: &str,
+    at: usize,
+    old_text: &str,
+    new_text: &str,
+) -> String {
+    let old_end = at + old_text.len();
+    let mut spans: Vec<(usize, &str)> = Vec::new();
+    let mut cursor = 0usize;
+    for piece in text.split_inclusive('\n') {
+        spans.push((cursor, piece));
+        cursor += piece.len();
+    }
+    let region_start = spans
+        .iter()
+        .position(|&(begin, piece)| begin < old_end && begin + piece.len() > at)
+        .unwrap_or(spans.len());
+    let region_end = spans
+        .iter()
+        .position(|&(begin, _)| begin >= old_end)
+        .unwrap_or(spans.len());
+    let before = &spans[region_start.saturating_sub(MAX_PREVIEW_CONTEXT)..region_start];
+    let after = &spans[region_end..(region_end + MAX_PREVIEW_CONTEXT).min(spans.len())];
+    let removed: Vec<&str> = spans[region_start..region_end]
+        .iter()
+        .map(|&(_, piece)| piece)
+        .collect();
+    let added: Vec<&str> = new_text.split_inclusive('\n').collect();
+    let unit = |count: usize| if count == 1 { "byte" } else { "bytes" };
+    let mut out = format!(
+        "edit preview {path}: replace {} {} with {} {}\n",
+        old_text.len(),
+        unit(old_text.len()),
+        new_text.len(),
+        unit(new_text.len())
+    );
+    let first = region_start - before.len() + 1;
+    out.push_str(&format!(
+        "@@ -{first},{} +{first},{} @@\n",
+        before.len() + removed.len() + after.len(),
+        before.len() + added.len() + after.len()
+    ));
+    for &(_, piece) in before {
+        push_preview_line(&mut out, ' ', piece);
+    }
+    for piece in removed.iter().take(MAX_PREVIEW_REGION) {
+        push_preview_line(&mut out, '-', piece);
+    }
+    if removed.len() > MAX_PREVIEW_REGION {
+        let extra = removed.len() - MAX_PREVIEW_REGION;
+        out.push_str(&format!("[… {extra} more removed lines]\n"));
+    }
+    for piece in added.iter().take(MAX_PREVIEW_REGION) {
+        push_preview_line(&mut out, '+', piece);
+    }
+    if added.len() > MAX_PREVIEW_REGION {
+        let extra = added.len() - MAX_PREVIEW_REGION;
+        out.push_str(&format!("[… {extra} more added lines]\n"));
+    }
+    for &(_, piece) in after {
+        push_preview_line(&mut out, ' ', piece);
+    }
+    out
+}
+
+/// Renders one hunk line with its prefix, cutting oversized lines at a UTF-8
+/// character boundary with an explicit marker.
+fn push_preview_line(out: &mut String, prefix: char, piece: &str) {
+    let body = piece.strip_suffix('\n').unwrap_or(piece);
+    if body.len() <= MAX_PREVIEW_LINE {
+        out.push(prefix);
+        out.push_str(body);
+        out.push('\n');
+        return;
+    }
+    out.push(prefix);
+    out.push_str(&truncate_bytes(body, MAX_PREVIEW_LINE));
+    out.push_str(" [truncated]\n");
 }

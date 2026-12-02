@@ -479,6 +479,105 @@ mod edit {
             "error: invalid tool arguments"
         );
     }
+
+    #[test]
+    fn preview_renders_the_exact_replacement_without_touching_the_file() {
+        let root = temp();
+        let content = "line one\nline two\nline three\nline four\nline five\n";
+        fs::write(root.join("note.txt"), content).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let old = "line three";
+        let new = "replaced α\nβ line";
+        let arguments = edit_args("note.txt", old, new, &digest_hex(content.as_bytes()));
+        let preview = workspace.preview_edit(&arguments).unwrap();
+        assert!(preview.starts_with("edit preview note.txt: "), "{preview}");
+        assert!(
+            preview.contains(&format!(
+                "replace {} bytes with {} bytes",
+                old.len(),
+                new.len()
+            )),
+            "{preview}"
+        );
+        assert!(preview.contains("@@ -1,5 +1,6 @@"), "{preview}");
+        assert!(preview.contains(" line one\n"), "{preview}");
+        assert!(preview.contains(" line two\n"), "{preview}");
+        assert!(preview.contains("-line three\n"), "{preview}");
+        assert!(preview.contains("+replaced α\n"), "{preview}");
+        assert!(preview.contains("+β line\n"), "{preview}");
+        assert!(preview.contains(" line four\n"), "{preview}");
+        assert!(preview.contains(" line five\n"), "{preview}");
+        assert_eq!(
+            fs::read(root.join("note.txt")).unwrap(),
+            content.as_bytes()
+        );
+    }
+
+    #[test]
+    fn preview_fails_exactly_like_the_edit_would() {
+        let root = temp();
+        let content = "alpha beta\ngamma\n";
+        fs::write(root.join("note.txt"), content).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let hash = digest_hex(content.as_bytes());
+        let missing = workspace.preview_edit(&edit_args("nope.txt", "alpha", "ok", &hash));
+        assert_eq!(missing, Err("path is unavailable"));
+        let stale = workspace.preview_edit(&edit_args("note.txt", "alpha", "ok", &"0".repeat(64)));
+        assert_eq!(
+            stale,
+            Err("file changed since it was read; read it again first")
+        );
+        let twice = workspace.preview_edit(&edit_args("note.txt", "a", "ok", &hash));
+        assert_eq!(
+            twice,
+            Err("old text appears more than once; include more surrounding text")
+        );
+        let gone = workspace.preview_edit(&edit_args("note.txt", "missing text", "ok", &hash));
+        assert_eq!(gone, Err("old text not found; read the file again"));
+        let disabled = Workspace::new(&root)
+            .unwrap()
+            .preview_edit(&edit_args("note.txt", "alpha", "ok", &hash));
+        assert_eq!(disabled, Err("editing is not enabled for this workspace"));
+        let empty = workspace.preview_edit(&edit_args("note.txt", "", "ok", &hash));
+        assert_eq!(empty, Err("edit text exceeds size limits"));
+        let malformed = workspace.preview_edit("{\"path\":\"note.txt\"}");
+        assert_eq!(malformed, Err("invalid tool arguments"));
+        fs::write(root.join("raw.bin"), [0u8, 1, 2]).unwrap();
+        let binary = workspace.preview_edit(&edit_args("raw.bin", "\u{0}", "ok", &hash));
+        assert_eq!(binary, Err("file is not UTF-8 text"));
+        assert_eq!(fs::read(root.join("note.txt")).unwrap(), content.as_bytes());
+    }
+
+    #[test]
+    fn preview_bounds_large_replacements_with_markers() {
+        let root = temp();
+        let old: String = (0..60).map(|i| format!("row-{i:02}\n")).collect();
+        let new: String = (0..40).map(|i| format!("new-{i:02}\n")).collect();
+        fs::write(root.join("big.txt"), &old).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let arguments = edit_args("big.txt", &old, &new, &digest_hex(old.as_bytes()));
+        let preview = workspace.preview_edit(&arguments).unwrap();
+        assert!(preview.contains("@@ -1,60 +1,40 @@"), "{preview}");
+        assert!(preview.contains("more removed lines"), "{preview}");
+        assert!(preview.contains("more added lines"), "{preview}");
+        assert!(preview.lines().count() <= 24, "{preview}");
+        assert!(preview.lines().any(|line| line == "-row-00"), "{preview}");
+        assert!(preview.lines().any(|line| line == "+new-00"), "{preview}");
+    }
+
+    #[test]
+    fn preview_truncates_long_lines_on_char_boundaries() {
+        let root = temp();
+        let body = format!("{}NEEDLE{}", "あ".repeat(80), "β".repeat(120));
+        fs::write(root.join("wide.txt"), &body).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let arguments = edit_args("wide.txt", "NEEDLE", "x", &digest_hex(body.as_bytes()));
+        let preview = workspace.preview_edit(&arguments).unwrap();
+        assert!(preview.contains(" [truncated]"), "{preview}");
+        for line in preview.lines() {
+            assert!(line.len() <= 212, "{}", line.len());
+        }
+    }
 }
 
 mod search {

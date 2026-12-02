@@ -80,7 +80,9 @@ call can be claimed; unknown tool names and reused call IDs are rejected.
 Registered read-only tools may be claimed directly. Each call declared mutating
 requires its own explicit decision; denial is recorded as a tool result. The
 CLI's `--allow-edit` supplies that decision for the whole run and prints each
-approval to stderr; it is coarse consent, not a per-call UI.
+approval to stderr, with a bounded preview of the replacement an `edit_file`
+call would make under its current checks; it is coarse consent, not a per-call
+UI.
 `begin_execution` claims a call once and `record_result` accepts only the
 claimed ID. Calls execute sequentially and every call result is returned in
 model order. There are per-item, transcript, batch and turn limits; lengths

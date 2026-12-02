@@ -324,3 +324,21 @@ match, argument and path validation, skipped binary/symlink/git content, line
 truncation and the match cap. These tests ran locally before the sandbox lost
 its Rust toolchain (the npm `@rustbin` packages were unpublished); CI now
 compiles and runs them on all three operating systems.
+
+## Approval-time edit preview (P4, second slice)
+
+Before the Chat CLI approves a proposed `edit_file` call, it now prints a
+bounded unified-style preview of the exact replacement: file path, byte
+counts, an `@@` hunk header with two context lines, `-` removals and `+`
+additions. The preview runs every check the edit itself runs — editing
+enabled, size limits, path resolution, symlink rejection, the 1 MiB file
+bound, binary/NUL rejection, UTF-8 validity, the SHA-256 precondition and the
+exactly-one-occurrence rule — so a call that would fail right now is reported
+as the failure it would return instead of a diff that will never apply. The
+rendering is bounded to 24 lines of at most 200 bytes each, cut on UTF-8
+character boundaries with explicit `[truncated]` and `[… N more …]` markers;
+the file is never touched. The read-side loading and match-locating logic is
+shared with `edit_file`, so a preview and its edit cannot disagree. The
+end-to-end run test asserts the preview appears on stderr before the approval
+line, and workspace tests pin the rendering, the failure parity, the size
+bounds and the no-mutation guarantee.

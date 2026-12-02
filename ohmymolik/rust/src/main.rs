@@ -159,8 +159,16 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             Action::RequestApproval(call) => {
                 // Non-interactive consent: --allow-edit approved every mutating
-                // call for this run at startup. Show what is being approved so
-                // the terminal keeps an evidence trail.
+                // call for this run at startup. Show exactly what is being
+                // approved so the terminal keeps an evidence trail.
+                if call.name == "edit_file" {
+                    match workspace.preview_edit(&call.arguments) {
+                        Ok(preview) => eprintln!("{preview}"),
+                        Err(reason) => {
+                            eprintln!("edit preview: the edit would fail now: {reason}");
+                        }
+                    }
+                }
                 eprintln!(
                     "Approving {} ({} bytes of arguments) for this run because --allow-edit was set.",
                     call.name,

@@ -317,6 +317,14 @@ fn allow_edit_runs_hash_preconditioned_edit_through_approval() {
     );
     assert_eq!(updated, b"plan: write the test\nstatus: redacted\n");
     assert!(String::from_utf8_lossy(&output.stderr).contains("Approving edit_file"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("edit preview plan.txt"), "{stderr}");
+    assert!(
+        stderr.contains("replace 13 bytes with 8 bytes"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("-secret sample"), "{stderr}");
+    assert!(stderr.contains("+redacted"), "{stderr}");
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         "Edited and finished.\n"
