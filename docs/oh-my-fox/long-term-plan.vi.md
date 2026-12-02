@@ -170,6 +170,14 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
 - **Thoát:** repo fixture lớn, binary, CRLF, Unicode, traversal, symlink/race,
   bounds, low-memory, Windows/macOS/Linux; tests đo rõ file/bytes/time/giới
   hạn và không âm thầm trả kết quả thiếu như thể đã tìm toàn bộ.
+- **Tiến độ (slice tìm kiếm, P3):** `search_files` — substring chính xác
+  1–256 byte trên file/thư mục workspace-relative, DFS có sắp xếp tới độ sâu
+  8, tối đa 400 file × 1 MiB, bỏ qua `.git`, symlink, binary/NUL, non-UTF-8;
+  trả tối đa 40 dòng khớp (đánh số) mỗi dòng tối đa 200 byte không cắt giữa
+  codepoint, kèm `scanned` và cờ `truncated` — không bao giờ trình bày kết quả
+  thiếu như thể đã quét hết. Đường dẫn trong kết quả chuẩn hóa `/` cho đồng
+  nhất đa nền tảng. Không regex, không case-fold. Có mặt trên cả Chat CLI và
+  MCP stdio (allowlist read-only 5 tool). CI green trên cả ba OS.
 
 ### P4 — Phê duyệt và chỉnh sửa file có kiểm soát
 

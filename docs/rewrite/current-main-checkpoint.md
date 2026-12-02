@@ -66,7 +66,8 @@ Rust test (Windows compile), a five-second Admin server startup deadline
 non-overflowing blocks after hydration (the test now waits for the settle
 and asserts the real contract), and a new critical `cross-spawn` advisory
 pinned via an `npm override`. The full 359-test local e2e suite passes with
-`-n 4 --dist=worksteal`; the matrix must confirm the latest head.
+`-n 4 --dist=worksteal`; the matrix now confirms the latest head green on
+all three operating systems.
 
 ## Remaining gates
 
