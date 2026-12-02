@@ -840,11 +840,7 @@ mod exec_caps {
                     // The exec-status pipe carries only a raw errno, so the
                     // parent would lose any formatted message; name the
                     // cap on the child's stderr and keep the real errno.
-                    let label = concat!(
-                        "oh-my-molik: resource cap refused: ",
-                        $name,
-                        "\n"
-                    );
+                    let label = concat!("oh-my-molik: resource cap refused: ", $name, "\n");
                     let _ = libc::write(2, label.as_ptr().cast(), label.len());
                     return Err(io::Error::last_os_error());
                 }
