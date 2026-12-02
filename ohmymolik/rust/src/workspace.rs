@@ -571,7 +571,10 @@ impl Workspace {
             stderr.join().map_err(|_| "cannot capture output")?;
         let signal = status
             .signal()
-            .map(|code| signal_name(code).unwrap_or_else(|| format!("SIG{code}")));
+            .map(|code| match signal_name(code) {
+                Some(name) => name.to_string(),
+                None => format!("SIG{code}"),
+            });
         Ok(json!({
             "exit": status.code(),
             "signal": signal,
