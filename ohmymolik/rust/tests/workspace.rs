@@ -585,11 +585,8 @@ mod search {
             workspace.call("search_files", r#"{"path":"missing/","query":"bar"}"#),
             "error: path is unavailable"
         );
-        assert_eq!(
-            workspace
-                .call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
-                .starts_with("{\"matches\":[]"),
-            true
-        );
+        assert!(workspace
+            .call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
+            .starts_with("{\"matches\":[]}"));
     }
 }
