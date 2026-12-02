@@ -342,3 +342,18 @@ shared with `edit_file`, so a preview and its edit cannot disagree. The
 end-to-end run test asserts the preview appears on stderr before the approval
 line, and workspace tests pin the rendering, the failure parity, the size
 bounds and the no-mutation guarantee.
+
+## Per-call interactive approval (P4, third slice)
+
+`--ask-edit` gives the Chat CLI a per-call approval path that denies by
+default. It is mutually exclusive with `--allow-edit`, and it cannot read
+approvals after `--prompt-stdin` because the prompt consumed stdin, so the
+prompt must be a command-line argument. Each mutating call still prints the
+bounded preview first; then the CLI writes `Approve this call? [y/N]` to
+stderr and reads one line from stdin. Only an explicit `y` or `yes` approves;
+a blank line, any other word, end of input, or a read error denies, and the
+denial is recorded as the tool result the model sees. An end-to-end test
+drives three turns against a mock endpoint: the first edit is denied by an
+empty answer and the model receives "Tool call denied by user.", the second
+is approved with `y` and applies, and the file on disk shows only the
+approved replacement.

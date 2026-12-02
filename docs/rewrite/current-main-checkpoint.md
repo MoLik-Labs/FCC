@@ -65,7 +65,12 @@ Rust test (Windows compile), a five-second Admin server startup deadline
 `tabindex` although the ExpressiveCode helper deliberately strips it from
 non-overflowing blocks after hydration (the test now waits for the settle
 and asserts the real contract), and a new critical `cross-spawn` advisory
-pinned via an `npm override`. The full 359-test local e2e suite passes with
+pinned via an `npm override`. A Windows-only flake in the Rust mock-server
+tests was traced to accepted sockets inheriting the listener's non-blocking
+mode on Windows, so an early read could hit `WouldBlock`; the mock now
+restores blocking mode on each accepted socket. One macOS shard that never
+acquired a hosted runner during a capacity crunch was simply re-run. The
+full 359-test local e2e suite passes with
 `-n 4 --dist=worksteal`; the matrix now confirms the latest head green on
 all three operating systems.
 

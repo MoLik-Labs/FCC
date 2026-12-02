@@ -210,8 +210,14 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   200 byte, cắt trên ranh giới UTF-8 với marker `[truncated]`/`[… N more …]`;
   không đụng tới file; loading và định vị match dùng chung với `edit_file`.
   Rust tests + e2e run-test pin rendering, fail-parity, bounds, no-mutation.
-  Còn mở: per-call approval UI tương tác, conflict/retry UX, nhiều file,
+  Còn mở: approval UI giàu hơn, conflict/retry UX, nhiều file,
   Windows rename semantics.
+- **Tiến độ (slice phê duyệt theo call, P4):** `--ask-edit` — phê duyệt từng
+  call, deny mặc định (chỉ `y`/`yes` duyệt; EOF, lỗi đọc hoặc đáp án khác đều
+  từ chối và ghi vào tool result mà model nhìn thấy), mutually exclusive với
+  `--allow-edit`, không dùng được sau `--prompt-stdin` (stdin đã bị prompt
+  chiếm) nên prompt phải là tham số dòng lệnh. Mỗi call vẫn in preview trước
+  rồi mới hỏi quyết định.
 
 ### P5 — Chạy test/lệnh và cô lập
 
