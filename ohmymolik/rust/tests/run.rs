@@ -12,7 +12,13 @@ fn accept_with_timeout(listener: &TcpListener) -> TcpStream {
     let deadline = Instant::now() + Duration::from_secs(15);
     loop {
         match listener.accept() {
-            Ok((stream, _)) => return stream,
+            Ok((stream, _)) => {
+                // Windows hands out accepted sockets in the listener's
+                // non-blocking mode, which would turn an early read into a
+                // spurious WouldBlock; Unix blocks already, so restore that.
+                stream.set_nonblocking(false).unwrap();
+                return stream;
+            }
             Err(error)
                 if error.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
             {
