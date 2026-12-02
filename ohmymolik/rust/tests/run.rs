@@ -319,10 +319,7 @@ fn allow_edit_runs_hash_preconditioned_edit_through_approval() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("Approving edit_file"));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("edit preview plan.txt"), "{stderr}");
-    assert!(
-        stderr.contains("replace 13 bytes with 8 bytes"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("replace 13 bytes with 8 bytes"), "{stderr}");
     assert!(stderr.contains("-secret sample"), "{stderr}");
     assert!(stderr.contains("+redacted"), "{stderr}");
     assert_eq!(

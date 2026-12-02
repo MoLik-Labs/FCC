@@ -507,10 +507,7 @@ mod edit {
         assert!(preview.contains("+β line\n"), "{preview}");
         assert!(preview.contains(" line four\n"), "{preview}");
         assert!(preview.contains(" line five\n"), "{preview}");
-        assert_eq!(
-            fs::read(root.join("note.txt")).unwrap(),
-            content.as_bytes()
-        );
+        assert_eq!(fs::read(root.join("note.txt")).unwrap(), content.as_bytes());
     }
 
     #[test]
