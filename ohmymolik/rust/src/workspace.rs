@@ -804,6 +804,7 @@ mod exec_caps {
         MAX_EXEC_CPU_SECONDS, MAX_EXEC_FILE_BYTES, MAX_EXEC_MEMORY_BYTES, MAX_EXEC_OPEN_FILES,
     };
     use std::io;
+    use std::os::unix::process::CommandExt;
     use std::process::Command;
 
     /// SAFETY: `pre_exec` runs the closure once in the freshly forked child
@@ -812,22 +813,27 @@ mod exec_caps {
     /// error aborts the spawn instead of exceeding the policy.
     #[allow(unsafe_code)]
     pub(super) fn apply(command: &mut Command) {
+        // `RLIMIT_*` and the resource parameter of `setrlimit` are typed per
+        // platform (u32 on Linux GNU, c_int on macOS), so the caps go
+        // through a local macro that keeps each platform's types intact
+        // instead of casting everything through one fixed type.
+        macro_rules! cap {
+            ($resource:expr, $value:expr) => {{
+                let limit = libc::rlimit {
+                    rlim_cur: $value as libc::rlim_t,
+                    rlim_max: $value as libc::rlim_t,
+                };
+                if libc::setrlimit($resource, &limit) != 0 {
+                    return Err(io::Error::last_os_error());
+                }
+            }};
+        }
         unsafe {
             command.pre_exec(|| -> io::Result<()> {
-                let cap = |resource: libc::c_int, value: u64| {
-                    let limit = libc::rlimit {
-                        rlim_cur: value as libc::rlim_t,
-                        rlim_max: value as libc::rlim_t,
-                    };
-                    if libc::setrlimit(resource, &limit) != 0 {
-                        return Err(io::Error::last_os_error());
-                    }
-                    Ok(())
-                };
-                cap(libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES)?;
-                cap(libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS)?;
-                cap(libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES)?;
-                cap(libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES)?;
+                cap!(libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES);
+                cap!(libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
+                cap!(libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);
+                cap!(libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES);
                 Ok(())
             });
         }
