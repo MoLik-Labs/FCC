@@ -40,7 +40,7 @@ bằng test breakout:
 | Không shell, exec trực tiếp | ✓ | ✓ | ✓ |
 | cwd khoá trong workspace | ✓ | ✓ | ✓ |
 | Kill process-group (timeout) | `setpgid`+`SIGKILL` | `setpgid`+`SIGKILL` | Job Object |
-| Resource caps | `setrlimit` (CPU/AS/NOFILE/FSIZE) | `setrlimit` | Job memory/IO |
+| Resource caps | `setrlimit` (CPU/AS/FSIZE/NOFILE) | `setrlimit` (CPU/FSIZE/NOFILE — XNU từ chối `RLIMIT_AS`) | Job memory/IO |
 | Network deny mặc định | `CLONE_NEWNET` | **không có primitive khả dụng** — khai báo unsupported | **không có primitive khả dụng** — khai báo unsupported |
 | Filesystem read-only ngoài cwd | mount namespace + bind read-only | Seatbelt (dùng được nhưng deprecated) | restricted token (một phần) |
 | Container | n/b nếu runtime có mặt | không | không |
@@ -75,6 +75,8 @@ Quy tắc:
   namespace user vẫn có thể phá bộ nhớ của chính nó. Người dùng phải chạy CLI
   với user thường; CLI từ chối chạy tool này khi euid==0.
 - macOS/Windows thiếu network-deny nguyên bản → tool tắt trừ khi unsafe flag.
+- macOS không có cap địa chỉ (XNU từ chối hạ `RLIMIT_AS` bằng EINVAL): CPU,
+  file size và descriptor vẫn được áp dụng; không nói dối về isolation.
 - TOCTOU vẫn tồn tại ở mức thư mục (file swap giữa check và exec) — chấp
   nhận, ghi trong verification sau khi hiện thực.
 - argv không qua shell loại bỏ injection shell nhưng không loại injection
@@ -92,7 +94,9 @@ Quy tắc:
    rỗng, timeout group-kill, truncation, cwd validation, refusal trên nền
    tảng không hỗ trợ.
 2. **[đã hiện thực — slice hai, Unix]** Resource caps là hằng số policy của
-   tool, không phải tham số per-call: 1 GiB địa chỉ (`RLIMIT_AS`), 120 s CPU
+   tool, không phải tham số per-call: 1 GiB địa chỉ (`RLIMIT_AS`, chỉ Linux —
+   CI đo được XNU từ chối hạ `RLIMIT_AS` bằng EINVAL trên macOS, nên darwin
+   chạy không có cap địa chỉ và residual risk được khai báo), 120 s CPU
    (`RLIMIT_CPU`, khớp trần wall-clock), 128 MiB mỗi file ghi (`RLIMIT_FSIZE`),
    512 descriptor mở (`RLIMIT_NOFILE`); soft = hard. Áp dụng trong child giữa
    fork và exec qua `pre_exec` + `setrlimit` — unsafe duy nhất trong tool,

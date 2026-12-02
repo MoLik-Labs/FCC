@@ -396,9 +396,12 @@ kill, truncation, cwd validation and the cross-platform refusal.
 
 `run_command` children now run under hard POSIX resource limits that are
 policy constants of the tool, never per-call arguments: 1 GiB of address
-space (`RLIMIT_AS`), 120 s of CPU time (`RLIMIT_CPU`, matching the
-wall-clock ceiling), 128 MiB per written file (`RLIMIT_FSIZE`) and 512
-open file descriptors (`RLIMIT_NOFILE`), soft and hard at the same value.
+space (`RLIMIT_AS`, Linux only — the macOS CI run measured XNU rejecting
+the RLIMIT_AS change with EINVAL, so macOS runs without an address-space
+cap and that gap is documented), 120 s of CPU time (`RLIMIT_CPU`,
+matching the wall-clock ceiling), 128 MiB per written file
+(`RLIMIT_FSIZE`) and 512 open file descriptors (`RLIMIT_NOFILE`), soft
+and hard at the same value.
 The caps are applied inside the freshly forked child between fork and exec
 through `pre_exec` + `setrlimit` — the only unsafe code in the tool,
 isolated in a single `exec_caps` module with a SAFETY note; the library
@@ -407,8 +410,12 @@ with one scoped allow there, while `main.rs` keeps `forbid`. If the
 platform rejects a cap, the spawn itself fails and the tool reports
 "error: cannot start program" instead of running unbounded. A writer that exceeds the file-size cap dies
 on SIGXFSZ and an over-CPU child on SIGXCPU, both surfacing in the
-evidence `signal` field like the timeout kill. Tests pin the reported
-`ulimit` values from inside a capped child (readable identically by dash
-and bash) and the SIGXFSZ end of a 200 MiB write. Windows still refuses
-the whole tool, so no Job Object caps are claimed there.
+evidence `signal` field like the timeout kill. When a cap is
+refused the child names the cap on its stderr (written directly with
+`write`, async-signal-safe) and the spawn keeps the real errno, because
+the exec-status pipe only carries a raw errno and any formatted message
+would be flattened. Tests pin the reported `ulimit` values from inside a
+capped child (readable identically by dash and bash; the address-space
+assertion is Linux-only) and the SIGXFSZ end of a 200 MiB write. Windows
+still refuses the whole tool, so no Job Object caps are claimed there.
 

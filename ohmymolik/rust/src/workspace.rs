@@ -29,11 +29,13 @@ const MAX_EXEC_ARG_BYTES: usize = 4096;
 #[cfg(unix)]
 const MAX_EXEC_OUTPUT: usize = 5 * 1024;
 // Resource caps are policy constants of the tool, not per-call arguments:
-// 1 GiB of address space, 120 s of CPU time (matching the wall-clock
-// ceiling), 128 MiB per written file and 512 open file descriptors. They
-// run inside the child between fork and exec, so the CLI and every
-// unrelated process keep their own limits.
-#[cfg(unix)]
+// 1 GiB of address space (Linux only — XNU rejects lowering RLIMIT_AS
+// with EINVAL, so macOS cannot enforce it and runs without that cap),
+// 120 s of CPU time (matching the wall-clock ceiling), 128 MiB per
+// written file and 512 open file descriptors. They run inside the child
+// between fork and exec, so the CLI and every unrelated process keep
+// their own limits.
+#[cfg(target_os = "linux")]
 const MAX_EXEC_MEMORY_BYTES: u64 = 1024 * 1024 * 1024;
 #[cfg(unix)]
 const MAX_EXEC_CPU_SECONDS: u64 = 120;
@@ -835,16 +837,22 @@ mod exec_caps {
                     rlim_max: $value as libc::rlim_t,
                 };
                 if libc::setrlimit($resource, &limit) != 0 {
-                    let raw = io::Error::last_os_error();
-                    return Err(io::Error::other(format!(
-                        "resource cap refused: {} ({})",
-                        $name, raw
-                    )));
+                    // The exec-status pipe carries only a raw errno, so the
+                    // parent would lose any formatted message; name the
+                    // cap on the child's stderr and keep the real errno.
+                    let label = concat!(
+                        "oh-my-molik: resource cap refused: ",
+                        $name,
+                        "\n"
+                    );
+                    let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                    return Err(io::Error::last_os_error());
                 }
             }};
         }
         unsafe {
             command.pre_exec(|| -> io::Result<()> {
+                #[cfg(target_os = "linux")]
                 cap!("RLIMIT_AS", libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES);
                 cap!("RLIMIT_CPU", libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
                 cap!("RLIMIT_FSIZE", libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);

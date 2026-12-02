@@ -898,8 +898,10 @@ mod exec {
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
         assert_eq!(evidence["exit"], serde_json::json!(0), "{reply}");
         let stdout = evidence["stdout"].as_str().unwrap();
-        // Address space is reported in KiB, CPU time in seconds and the
-        // descriptor limit as a plain count, on both dash and bash.
+        // Address space is reported in KiB (Linux only — XNU refuses the
+        // RLIMIT_AS change), CPU time in seconds and the descriptor limit
+        // as a plain count, on both dash and bash.
+        #[cfg(target_os = "linux")]
         assert!(stdout.contains("as=1048576"), "{stdout}");
         assert!(stdout.contains("cpu=120"), "{stdout}");
         assert!(stdout.contains("files=512"), "{stdout}");

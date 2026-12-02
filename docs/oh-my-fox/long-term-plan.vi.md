@@ -245,8 +245,11 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   docs — 33 check pass trên head `c463359`); Unix chạy 6 test exec, Windows
   pin đúng refusal.
 - **Tiến độ (slice resource caps, P5):** child chạy dưới hard limit POSIX
-  là hằng số policy của tool (không phải tham số): 1 GiB địa chỉ, 120 s CPU,
-  128 MiB/file, 512 descriptor; áp trong child giữa fork và exec qua
+  là hằng số policy của tool (không phải tham số): 1 GiB địa chỉ (chỉ
+  Linux — CI đo được XNU từ chối hạ `RLIMIT_AS` bằng EINVAL trên macOS,
+  darwin chạy CPU/file/descriptor không có cap địa chỉ và residual risk
+  được khai báo), 120 s CPU, 128 MiB/file, 512 descriptor; áp trong child
+  giữa fork và exec qua
   `pre_exec` + `setrlimit` — unsafe duy nhất cô lập trong mod `exec_caps`
   có SAFETY note (refuse → spawn fail); crate lib đổi `forbid(unsafe_code)`
   → `deny` với allow scoped duy nhất, `main.rs` giữ `forbid`.
