@@ -56,10 +56,11 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
         json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"../secret"}}}),
         json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"shell","arguments":{"path":"."}}}),
         json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"edit_file","arguments":{"path":"example.txt","old_text":"error","new_text":"mistake","expected_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}}),
-        json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"example.txt","extra":true}}}),
+        json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"search_files","arguments":{"path":".","query":"actual"}}}),
+        json!({"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"example.txt","extra":true}}}),
         json!({"jsonrpc":"2.0","method":"tools/call","params":{"name":"read_file","arguments":{"path":"example.txt"}}}),
-        json!({"jsonrpc":"2.0","id":8,"method":"unknown"}),
-        json!({"jsonrpc":"2.0","id":9,"method":"ping"}),
+        json!({"jsonrpc":"2.0","id":9,"method":"unknown"}),
+        json!({"jsonrpc":"2.0","id":10,"method":"ping"}),
     ]);
     let (out, reply) = exchange(&root, &input);
     fs::remove_dir_all(root).unwrap();
@@ -68,16 +69,17 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert_eq!(reply.len(), 10);
+    assert_eq!(reply.len(), 11);
     assert_eq!(reply[0]["error"]["code"], -32002);
     assert_eq!(reply[1]["result"]["protocolVersion"], "2025-06-18");
     assert!(reply[1]["result"]["capabilities"]["tools"].is_object());
     let tools = reply[2]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 4);
+    assert_eq!(tools.len(), 5);
     assert_eq!(tools[0]["name"], "list_files");
     assert_eq!(tools[1]["name"], "read_file");
     assert_eq!(tools[2]["name"], "read_file_range");
     assert_eq!(tools[3]["name"], "read_file_chunk");
+    assert_eq!(tools[4]["name"], "search_files");
     assert!(tools.iter().all(|tool| tool["name"] != "edit_file"));
     assert_eq!(
         reply[3]["result"]["content"][0]["text"],
@@ -87,9 +89,14 @@ fn stdio_read_only_mcp_lifecycle_and_tool_errors() {
     assert_eq!(reply[4]["result"]["isError"], true);
     assert_eq!(reply[5]["error"]["code"], -32602);
     assert_eq!(reply[6]["error"]["code"], -32602);
-    assert_eq!(reply[7]["error"]["code"], -32602);
-    assert_eq!(reply[8]["error"]["code"], -32601);
-    assert_eq!(reply[9]["result"], json!({}));
+    let search: serde_json::Value =
+        serde_json::from_str(reply[7]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(search["matches"][0]["file"], serde_json::json!("example.txt"));
+    assert_eq!(search["matches"][0]["line"], serde_json::json!(1));
+    assert_eq!(search["scanned"], serde_json::json!(1));
+    assert_eq!(reply[8]["error"]["code"], -32602);
+    assert_eq!(reply[9]["error"]["code"], -32601);
+    assert_eq!(reply[10]["result"], json!({}));
 }
 
 #[test]

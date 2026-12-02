@@ -307,3 +307,20 @@ roundtrip pass. The toolchain and vendored sources remain the temporary,
 non-byte-verified ones described above. Not established: interactive per-call
 approval UI, cross-platform rename semantics, concurrent-edit conflict
 handling, or any live model run.
+
+## Bounded exact-string search_files (P3, first slice)
+
+`Workspace::search_files` adds a read-only tool to both the Chat CLI and the
+MCP stdio server: an exact substring `query` (1–256 bytes) over a
+workspace-relative directory or single file. The walk is deterministic sorted
+depth-first order to eight levels, scanning at most 400 files of up to 1 MiB
+each, skipping `.git` metadata, symlinks, and any file that is not valid UTF-8
+or contains NUL bytes. It returns at most 40 numbered matching lines, each
+truncated to 200 bytes without splitting a UTF-8 character, plus `scanned` and
+a `truncated` flag; file paths in results are normalized to forward slashes so
+output is identical across platforms. There is no regex, case folding or
+secret filtering. Tests cover multi-file ordering, single-file search, no
+match, argument and path validation, skipped binary/symlink/git content, line
+truncation and the match cap. These tests ran locally before the sandbox lost
+its Rust toolchain (the npm `@rustbin` packages were unpublished); CI now
+compiles and runs them on all three operating systems.

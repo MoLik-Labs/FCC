@@ -121,6 +121,10 @@ fn run(args: &[String]) -> Result<(), String> {
                     name: "read_file_chunk".into(),
                     access: Access::ReadOnly,
                 },
+                Tool {
+                    name: "search_files".into(),
+                    access: Access::ReadOnly,
+                },
             ];
             if allow_edit {
                 tools.push(Tool {

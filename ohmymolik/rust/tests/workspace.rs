@@ -297,6 +297,7 @@ mod edit {
     use oh_my_molik::sha256;
     use oh_my_molik::workspace::Workspace;
     use std::fs;
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
 
     fn digest_hex(bytes: &[u8]) -> String {
@@ -476,6 +477,121 @@ mod edit {
         assert_eq!(
             workspace.call("edit_file", r#"{"path":"doc.txt","old_text":"content"}"#),
             "error: invalid tool arguments"
+        );
+    }
+}
+
+mod search {
+    use super::temp;
+    use oh_my_molik::workspace::Workspace;
+    use std::fs;
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
+
+    fn call(workspace: &Workspace, path: &str, query: &str) -> serde_json::Value {
+        let arguments = serde_json::json!({"path": path, "query": query}).to_string();
+        serde_json::from_str(&workspace.call("search_files", &arguments)).unwrap()
+    }
+
+    #[test]
+    fn search_reports_numbered_matches_across_a_bounded_tree() {
+        let root = temp();
+        fs::create_dir_all(root.join("nested/deep")).unwrap();
+        fs::write(root.join("note.txt"), "alpha bar\nbeta bar\nmiddle\ngamma\n").unwrap();
+        fs::write(root.join("nested/other.txt"), "bar in nested\n").unwrap();
+        fs::write(root.join("nested/deep/inner.txt"), "deep bar\n").unwrap();
+        let workspace = Workspace::new(&root).unwrap();
+        let result = call(&workspace, ".", "bar");
+        let matches = result["matches"].as_array().unwrap();
+        assert_eq!(matches.len(), 4);
+        assert_eq!(matches[0]["file"], serde_json::json!("nested/deep/inner.txt"));
+        assert_eq!(matches[0]["line"], serde_json::json!(1));
+        assert_eq!(matches[0]["text"], serde_json::json!("deep bar"));
+        assert_eq!(result["scanned"], serde_json::json!(3));
+        assert_eq!(result["truncated"], serde_json::json!(false));
+        let single = call(&workspace, "note.txt", "bar");
+        assert_eq!(single["matches"].as_array().unwrap().len(), 2);
+        assert_eq!(single["scanned"], serde_json::json!(1));
+        let none = call(&workspace, ".", "absent-query");
+        assert!(none["matches"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn search_skips_binary_symlinks_and_git_and_truncates_output() {
+        let root = temp();
+        fs::create_dir_all(root.join(".git/objects")).unwrap();
+        fs::write(root.join(".git/objects/hit.txt"), "bar in git\n").unwrap();
+        fs::create_dir_all(root.join("bin")).unwrap();
+        fs::write(root.join("bin/data"), b"bar \0 binary\n").unwrap();
+        fs::write(root.join("real.txt"), "bar here\n").unwrap();
+        fs::write(root.join("target.txt"), "pointed bar\n").unwrap();
+        fs::create_dir_all(root.join("linkdir")).unwrap();
+        #[cfg(unix)]
+        symlink(root.join("bin/data"), root.join("linkdir/link")).unwrap();
+        fs::write(root.join("long.txt"), format!("bar {}\n", "x".repeat(400))).unwrap();
+        let workspace = Workspace::new(&root).unwrap();
+        let result = call(&workspace, ".", "bar");
+        let matches = result["matches"].as_array().unwrap();
+        let files: Vec<&str> = matches
+            .iter()
+            .map(|m| m["file"].as_str().unwrap())
+            .collect();
+        assert!(files.contains(&"real.txt"));
+        assert!(files.contains(&"target.txt"));
+        assert!(files.contains(&"long.txt"));
+        assert!(files.iter().all(|f| !f.contains(".git") && !f.contains("link")));
+        let long_match = matches
+            .iter()
+            .find(|m| m["file"] == "long.txt")
+            .unwrap();
+        let text = long_match["text"].as_str().unwrap();
+        assert!(text.len() <= 201, "truncated line: {}", text.len());
+        assert!(text.ends_with('x'));
+        // A huge count of matches is capped with the truncated flag.
+        fs::write(root.join("dense.txt"), format!("{}\n", "bar\n".repeat(120))).unwrap();
+        let result = call(&workspace, ".", "bar");
+        assert_eq!(result["matches"].as_array().unwrap().len(), 40);
+        assert_eq!(result["truncated"], serde_json::json!(true));
+    }
+
+    #[test]
+    fn search_validates_arguments_and_paths() {
+        let root = temp();
+        fs::write(root.join("doc.txt"), "content bar\n").unwrap();
+        let workspace = Workspace::new(&root).unwrap();
+        assert_eq!(
+            workspace.call("search_files", r#"{"path":"."}"#),
+            "error: invalid tool arguments"
+        );
+        assert_eq!(
+            workspace.call(
+                "search_files",
+                r#"{"path":".","query":"","extra":1}"#
+            ),
+            "error: invalid tool arguments"
+        );
+        assert_eq!(
+            workspace.call("search_files", r#"{"path":".","query":""}"#),
+            "error: invalid tool arguments"
+        );
+        assert_eq!(
+            workspace.call(
+                "search_files",
+                r#"{"path":"../outside","query":"bar"}"#
+            ),
+            "error: path must be relative and cannot traverse parents"
+        );
+        assert_eq!(
+            workspace.call(
+                "search_files",
+                r#"{"path":"missing/","query":"bar"}"#
+            ),
+            "error: path is unavailable"
+        );
+        assert_eq!(
+            workspace.call("search_files", r#"{"path":"doc.txt","query":"missing"}"#)
+                .starts_with("{\"matches\":[]"),
+            true
         );
     }
 }

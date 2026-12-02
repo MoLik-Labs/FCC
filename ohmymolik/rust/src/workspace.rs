@@ -17,6 +17,13 @@ const MAX_PAGE_LINES: u64 = 200;
 // Editing rewrites the whole file, so its bound stays tighter than the read scan.
 const MAX_EDIT_FILE: u64 = 1024 * 1024;
 const MAX_EDIT_TEXT: usize = 256 * 1024;
+// A search walks a bounded tree and returns a bounded number of numbered lines.
+const MAX_SEARCH_FILES: usize = 400;
+const MAX_SEARCH_FILE: u64 = 1024 * 1024;
+const MAX_SEARCH_MATCHES: usize = 40;
+const MAX_SEARCH_QUERY: usize = 256;
+const MAX_SEARCH_LINE: usize = 200;
+const MAX_SEARCH_DEPTH: usize = 8;
 
 /// A single source of truth for the Chat and MCP tool schemas.
 pub fn tool_specs() -> Vec<Value> {
@@ -25,6 +32,7 @@ pub fn tool_specs() -> Vec<Value> {
         json!({"name":"read_file", "description":"Read a UTF-8 file up to 64 KiB in the selected workspace", "parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}}),
         json!({"name":"read_file_range", "description":"Read a numbered page of UTF-8 lines. Use next_line to continue; scanning is capped at the first 4 MiB.", "parameters":{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","minimum":1},"line_count":{"type":"integer","minimum":1,"maximum":200}},"required":["path","start_line","line_count"],"additionalProperties":false}}),
         json!({"name":"read_file_chunk", "description":"Read up to 8 KiB of UTF-8 text at a byte offset. Start at zero and use next_offset to continue, even beyond 4 MiB. The offset must be a UTF-8 character boundary.", "parameters":{"type":"object","properties":{"path":{"type":"string"},"byte_offset":{"type":"integer","minimum":0}},"required":["path","byte_offset"],"additionalProperties":false}}),
+        json!({"name":"search_files", "description":"Search UTF-8 files for an exact query string and return numbered matching lines. The walk skips .git metadata, symlinks and binary files; results are capped.", "parameters":{"type":"object","properties":{"path":{"type":"string"},"query":{"type":"string","minLength":1,"maxLength":256}},"required":["path","query"],"additionalProperties":false}}),
     ]
 }
 
@@ -37,6 +45,25 @@ pub(crate) fn is_sha256_digest(value: &str) -> bool {
 
 fn same_digest(actual: &str, expected: &str) -> bool {
     is_sha256_digest(expected) && actual == expected
+}
+
+/// Cut at `limit` bytes without splitting a UTF-8 character.
+fn truncate_bytes(text: &str, limit: usize) -> String {
+    if text.len() <= limit {
+        return text.to_owned();
+    }
+    let mut end = limit;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text[..end].to_owned()
+}
+
+struct SearchState<'q> {
+    query: &'q str,
+    matches: Vec<Value>,
+    scanned: usize,
+    truncated: bool,
 }
 
 /// The schema for the opt-in edit tool; never part of the read-only `tool_specs`.
@@ -53,6 +80,15 @@ pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
     }
     match name {
         "read_file" | "list_files" => args.len() == 1,
+        "search_files" => {
+            args.len() == 2
+                && args
+                    .get("query")
+                    .and_then(Value::as_str)
+                    .is_some_and(|query| {
+                        !query.is_empty() && query.len() <= MAX_SEARCH_QUERY
+                    })
+        }
         "read_file_chunk" => {
             args.len() == 2 && args.get("byte_offset").and_then(Value::as_u64).is_some()
         }
@@ -182,6 +218,9 @@ impl Workspace {
                 args["new_text"].as_str().unwrap_or(""),
                 args["expected_sha256"].as_str().unwrap_or(""),
             );
+        }
+        if name == "search_files" {
+            return self.search_files(path, args["query"].as_str().unwrap_or(""));
         }
         self.call_path(name, path)
     }
@@ -384,6 +423,109 @@ impl Workspace {
         file.sync_all().map_err(|_| "cannot flush edited file")?;
         drop(file);
         fs::rename(temporary, target).map_err(|_| "cannot replace file")
+    }
+
+    /// Exact-string search across a bounded file tree. Deterministic sorted
+    /// depth-first order, numbered lines, and no content from skipped files
+    /// (.git, symlinks, non-UTF-8 or NUL-containing files, files above 1 MiB).
+    /// Matches are capped at 40 lines of at most 200 bytes each; `truncated`
+    /// reports when the file or match budget ran out first.
+    fn search_files(&self, path: &str, query: &str) -> Result<String, &'static str> {
+        let resolved = self.resolve(path)?;
+        let mut state = SearchState {
+            query,
+            matches: Vec::new(),
+            scanned: 0,
+            truncated: false,
+        };
+        if resolved.is_dir() {
+            self.search_directory(&resolved, 0, &mut state)?;
+        } else {
+            self.search_one(&resolved, &mut state)?;
+        }
+        Ok(json!({
+            "matches": state.matches,
+            "scanned": state.scanned,
+            "truncated": state.truncated,
+        })
+        .to_string())
+    }
+
+    fn search_directory(
+        &self,
+        directory: &Path,
+        depth: usize,
+        state: &mut SearchState<'_>,
+    ) -> Result<(), &'static str> {
+        let mut entries: Vec<PathBuf> = Vec::new();
+        for entry in fs::read_dir(directory).map_err(|_| "cannot read directory")? {
+            let entry = entry.map_err(|_| "cannot read directory")?;
+            let name = entry.file_name();
+            if is_git_metadata(name.as_os_str()) {
+                continue;
+            }
+            let kind = entry.file_type().map_err(|_| "cannot inspect entry")?;
+            if kind.is_symlink() {
+                continue;
+            }
+            entries.push(entry.path());
+        }
+        entries.sort();
+        for entry in entries {
+            if state.truncated {
+                return Ok(());
+            }
+            let kind = fs::symlink_metadata(&entry)
+                .map_err(|_| "cannot inspect entry")?
+                .file_type();
+            if kind.is_dir() {
+                if depth < MAX_SEARCH_DEPTH {
+                    self.search_directory(&entry, depth + 1, state)?;
+                }
+                continue;
+            }
+            self.search_one(&entry, state)?;
+        }
+        Ok(())
+    }
+
+    fn search_one(&self, file: &Path, state: &mut SearchState<'_>) -> Result<(), &'static str> {
+        if state.scanned >= MAX_SEARCH_FILES {
+            state.truncated = true;
+            return Ok(());
+        }
+        let info = fs::symlink_metadata(file).map_err(|_| "cannot inspect entry")?;
+        if !info.file_type().is_file() || info.len() > MAX_SEARCH_FILE {
+            return Ok(());
+        }
+        let bytes = fs::read(file).map_err(|_| "cannot read file")?;
+        if bytes.contains(&0) {
+            return Ok(());
+        }
+        let Ok(text) = String::from_utf8(bytes) else {
+            return Ok(());
+        };
+        state.scanned += 1;
+        let relative = file
+            .strip_prefix(&self.root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        for (index, line) in text.lines().enumerate() {
+            if !line.contains(state.query) {
+                continue;
+            }
+            state.matches.push(json!({
+                "file": relative,
+                "line": index + 1,
+                "text": truncate_bytes(line, MAX_SEARCH_LINE),
+            }));
+            if state.matches.len() >= MAX_SEARCH_MATCHES {
+                state.truncated = true;
+                return Ok(());
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn call_path(&self, name: &str, path: &str) -> Result<String, &'static str> {

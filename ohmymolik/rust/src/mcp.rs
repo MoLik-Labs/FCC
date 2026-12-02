@@ -121,7 +121,11 @@ impl Server<'_> {
                 };
                 if !matches!(
                     name,
-                    "read_file" | "list_files" | "read_file_range" | "read_file_chunk"
+                    "read_file"
+                        | "list_files"
+                        | "read_file_range"
+                        | "read_file_chunk"
+                        | "search_files"
                 ) {
                     return Some(error(id, -32602, "Unknown tool"));
                 }

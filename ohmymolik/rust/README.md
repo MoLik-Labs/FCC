@@ -34,7 +34,7 @@ See the [CLI guide](../README.md) for setup and the security limitations.
 `oh-my-molik mcp serve --workspace DIR` serves a limited MCP 2025-06-18
 implementation over newline-delimited stdio. Supported requests are initialize,
 ping, tools/list and tools/call with `read_file`, `read_file_range`,
-`read_file_chunk` and `list_files`. It does not
+`read_file_chunk`, `search_files` and `list_files`. It does not
 connect Molik to third-party MCP servers or offer HTTP transport. It is opt-in,
 requires a trusted client/workspace and inherits the best-effort workspace
 limitations; it does not authenticate or obtain approval for individual calls.

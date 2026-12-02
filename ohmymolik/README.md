@@ -96,7 +96,8 @@ absolute binary and workspace paths, for example:
 The client-specific location and format of this configuration can vary; these
 paths are examples and must be replaced. This server implements a limited
 `2025-06-18` MCP stdio lifecycle, `ping`, `tools/list` and `tools/call` for
-`list_files`, `read_file`, `read_file_range` and `read_file_chunk` only. It does **not** make Molik an MCP client and
+`list_files`, `read_file`, `read_file_range`, `read_file_chunk` and
+`search_files` only. It does **not** make Molik an MCP client and
 does not provide HTTP transport, resources, prompts, editing or shell tools.
 An unsupported requested version negotiates down to `2025-06-18`; a client that
 does not support it should disconnect.
@@ -121,5 +122,12 @@ for the next page, or null at EOF. The offset must be a UTF-8 character
 boundary, and this byte-based tool can continue beyond the 4 MiB line-scan
 prefix. These limits bound memory and output but do not filter secrets. The
 rate limit is local to that process and is not a distributed protection.
+`search_files` accepts a workspace-relative `path` (a directory or a single
+file) and an exact `query` string of 1–256 bytes. It walks at most 400 files
+of up to 1 MiB each, eight directory levels deep, skipping `.git` metadata,
+symlinks and any file that is not valid UTF-8 or contains NUL bytes, and
+returns at most 40 numbered matching lines with at most 200 bytes per line;
+`truncated` reports when a budget ran out. Matches are exact substrings —
+there is no regular expression, case folding or hidden-file search.
 See the [verification notes](../docs/oh-my-fox/verification.md) for the exact
 SDK and test coverage, which are not a broad MCP interoperability guarantee.
