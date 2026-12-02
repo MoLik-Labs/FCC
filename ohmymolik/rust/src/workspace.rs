@@ -272,7 +272,7 @@ impl Workspace {
             return self.search_files(path, args["query"].as_str().unwrap_or(""));
         }
         if name == "run_command" {
-            return self.run_command(args);
+            return self.run_command(&args);
         }
         self.call_path(name, path)
     }
