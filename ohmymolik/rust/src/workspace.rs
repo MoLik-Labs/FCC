@@ -509,7 +509,7 @@ impl Workspace {
             return Err("path is not a directory");
         }
         let timeout = Duration::from_millis(args["timeout_ms"].as_u64().unwrap_or(0));
-        let mut command = Command::new(&argv[0]);
+        let mut command = Command::new(argv[0]);
         command.args(&argv[1..]);
         command.current_dir(&cwd);
         // The environment starts empty: nothing leaks from the CLI process,
