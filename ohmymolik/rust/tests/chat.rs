@@ -101,7 +101,6 @@ fn chat_advertises_byte_chunk_schema() {
 }
 
 #[test]
-#[test]
 fn run_command_is_advertised_only_when_execution_is_allowed() {
     let plain: serde_json::Value =
         serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
@@ -125,6 +124,7 @@ fn run_command_is_advertised_only_when_execution_is_allowed() {
     assert!(prompt.contains("empty environment"));
 }
 
+#[test]
 fn edit_tool_is_advertised_only_when_editing_is_allowed() {
     let plain: serde_json::Value =
         serde_json::from_slice(&request_body("test", &[], false, false).unwrap()).unwrap();
