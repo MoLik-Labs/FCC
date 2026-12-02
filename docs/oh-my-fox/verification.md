@@ -357,3 +357,14 @@ drives three turns against a mock endpoint: the first edit is denied by an
 empty answer and the model receives "Tool call denied by user.", the second
 is approved with `y` and applies, and the file on disk shows only the
 approved replacement.
+
+## Cross-OS replacement atomicity (P4, fourth slice)
+
+The atomic temp+rename replacement no longer loses file metadata. Before the
+rename, the temporary file receives the original file's permissions, so a
+0600 secret stays 0600 after an edit instead of falling back to the default
+0644 (pinned by a Unix test that edits files with 0600 and 0644 modes). On
+Windows, where a read-only target cannot be atomically replaced at all, the
+edit path now refuses up front with "file is read-only" — before any bytes
+are written — instead of failing at the rename step, and the preview reports
+the same failure because both share the same loader.

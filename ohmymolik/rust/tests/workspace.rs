@@ -575,6 +575,59 @@ mod edit {
             assert!(line.len() <= 212, "{}", line.len());
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn edit_preserves_the_original_file_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = temp();
+        let content = "keep me secret\n";
+        fs::write(root.join("secret.txt"), content).unwrap();
+        let path = root.join("secret.txt");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let arguments = edit_args(
+            "secret.txt",
+            "secret",
+            "shared",
+            &digest_hex(content.as_bytes()),
+        );
+        let reply = workspace.call("edit_file", &arguments);
+        assert!(reply.contains("\"applied\":true"), "{reply}");
+        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        let wide = root.join("wide.txt");
+        fs::write(&wide, content).unwrap();
+        fs::set_permissions(&wide, fs::Permissions::from_mode(0o644)).unwrap();
+        let arguments = edit_args("wide.txt", "secret", "shared", &digest_hex(content.as_bytes()));
+        let reply = workspace.call("edit_file", &arguments);
+        assert!(reply.contains("\"applied\":true"), "{reply}");
+        let mode = fs::metadata(&wide).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o644);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn edit_reports_readonly_files_before_writing() {
+        let root = temp();
+        let content = "locked\n";
+        fs::write(root.join("locked.txt"), content).unwrap();
+        let path = root.join("locked.txt");
+        let mut permissions = fs::metadata(&path).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&path, permissions).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let arguments = edit_args("locked.txt", "locked", "open", &digest_hex(content.as_bytes()));
+        assert_eq!(
+            workspace.preview_edit(&arguments),
+            Err("file is read-only")
+        );
+        assert_eq!(
+            workspace.call("edit_file", &arguments),
+            "error: file is read-only"
+        );
+        assert_eq!(fs::read(&path).unwrap(), content.as_bytes());
+    }
 }
 
 mod search {

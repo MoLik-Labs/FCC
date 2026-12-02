@@ -366,13 +366,21 @@ impl Workspace {
         updated.push_str(&text[..at]);
         updated.push_str(new_text);
         updated.push_str(&text[at + old_text.len()..]);
+        let permissions = fs::metadata(&resolved)
+            .map_err(|_| "cannot inspect file")?
+            .permissions();
         let directory = resolved.parent().ok_or("path is unavailable")?;
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
         let temporary = directory.join(format!(".fcc-edit-{}-{nanos}", std::process::id()));
-        let outcome = self.write_replacement(&temporary, &resolved, updated.as_bytes());
+        let outcome = self.write_replacement(
+            &temporary,
+            &resolved,
+            updated.as_bytes(),
+            &permissions,
+        );
         if outcome.is_err() {
             let _ = fs::remove_file(&temporary);
         }
@@ -424,6 +432,12 @@ impl Workspace {
         if !info.file_type().is_file() {
             return Err("path is not a regular file");
         }
+        // Windows cannot atomically replace a read-only target, so refuse
+        // before writing anything instead of failing at the rename step.
+        #[cfg(windows)]
+        if info.permissions().readonly() {
+            return Err("file is read-only");
+        }
         let mut bytes = Vec::new();
         File::open(&resolved)
             .and_then(|file| file.take(MAX_EDIT_FILE + 1).read_to_end(&mut bytes))
@@ -443,12 +457,17 @@ impl Workspace {
         temporary: &Path,
         target: &Path,
         content: &[u8],
+        permissions: &fs::Permissions,
     ) -> Result<(), &'static str> {
         let mut file = File::create(temporary).map_err(|_| "cannot write edited file")?;
         file.write_all(content)
             .map_err(|_| "cannot write edited file")?;
         file.sync_all().map_err(|_| "cannot flush edited file")?;
         drop(file);
+        // A fresh file would otherwise carry default permissions, turning a
+        // 0600 secret into a 0644 one; copy the originals before the rename.
+        fs::set_permissions(temporary, permissions.clone())
+            .map_err(|_| "cannot preserve file permissions")?;
         fs::rename(temporary, target).map_err(|_| "cannot replace file")
     }
 

@@ -218,6 +218,11 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   `--allow-edit`, không dùng được sau `--prompt-stdin` (stdin đã bị prompt
   chiếm) nên prompt phải là tham số dòng lệnh. Mỗi call vẫn in preview trước
   rồi mới hỏi quyết định.
+- **Tiến độ (slice atomicity, P4):** temp+rename giữ nguyên permissions gốc
+  (file 0600 không tụt về 0644; Unix test pin 0600/0644); trên Windows đường
+  edit từ chối sớm file read-only ("file is read-only") trước khi ghi byte
+  nào thay vì fail ở bước rename, và preview báo cùng lỗi vì dùng chung
+  loader. Còn mở: approval UI giàu hơn, conflict/retry UX, nhiều file.
 
 ### P5 — Chạy test/lệnh và cô lập
 
