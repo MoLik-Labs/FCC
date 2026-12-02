@@ -886,7 +886,11 @@ mod exec {
         let reply = workspace.call(
             "run_command",
             &exec_args(
-                &["sh", "-c", "echo as=$(ulimit -v) cpu=$(ulimit -t) files=$(ulimit -n)"],
+                &[
+                    "sh",
+                    "-c",
+                    "echo as=$(ulimit -v) cpu=$(ulimit -t) files=$(ulimit -n)",
+                ],
                 ".",
                 1000,
             ),
@@ -909,7 +913,13 @@ mod exec {
         let reply = workspace.call(
             "run_command",
             &exec_args(
-                &["dd", "if=/dev/zero", "of=big.bin", "bs=1048576", "count=200"],
+                &[
+                    "dd",
+                    "if=/dev/zero",
+                    "of=big.bin",
+                    "bs=1048576",
+                    "count=200",
+                ],
                 ".",
                 30000,
             ),
