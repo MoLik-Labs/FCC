@@ -91,7 +91,17 @@ Quy tắc:
    vờ. Tests: opt-in deny-by-default, evidence (exit/stdout/stderr), env
    rỗng, timeout group-kill, truncation, cwd validation, refusal trên nền
    tảng không hỗ trợ.
-2. Rung resource caps theo OS + tests.
+2. **[đã hiện thực — slice hai, Unix]** Resource caps là hằng số policy của
+   tool, không phải tham số per-call: 1 GiB địa chỉ (`RLIMIT_AS`), 120 s CPU
+   (`RLIMIT_CPU`, khớp trần wall-clock), 128 MiB mỗi file ghi (`RLIMIT_FSIZE`),
+   512 descriptor mở (`RLIMIT_NOFILE`); soft = hard. Áp dụng trong child giữa
+   fork và exec qua `pre_exec` + `setrlimit` — unsafe duy nhất trong tool,
+   cô lập trong mod `exec_caps` có SAFETY note (`setrlimit` từ chối →
+   spawn trả lỗi, evidence `error: cannot start program` thay vì chạy không
+   giới hạn); crate lib đổi `forbid(unsafe_code)` thành `deny(unsafe_code)`
+   với `allow` scoped duy nhất tại mod đó, `main.rs` giữ `forbid`. CPU vượt → SIGXCPU hiện trong evidence `signal`. Tests: giá trị caps pin qua `ulimit` (đọc được từ dash và bash
+   như nhau), writer vượt 128 MiB chết bằng SIGXFSZ. Windows: toàn bộ tool
+   refuse nên chưa cần Job Object caps.
 3. Rung network/filesystem Linux (user namespace) + test breakout hai chiều.
 4. Seatbelt/Job Object cho macOS/Windows hoặc khai báo unsupported.
 5. Ma trận e2e per-OS trong CI + mục verification.md.

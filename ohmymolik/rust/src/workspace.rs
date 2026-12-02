@@ -28,6 +28,19 @@ const MAX_EXEC_ARG_BYTES: usize = 4096;
 // result must stay inside the session's 64 KiB tool-result budget.
 #[cfg(unix)]
 const MAX_EXEC_OUTPUT: usize = 5 * 1024;
+// Resource caps are policy constants of the tool, not per-call arguments:
+// 1 GiB of address space, 120 s of CPU time (matching the wall-clock
+// ceiling), 128 MiB per written file and 512 open file descriptors. They
+// run inside the child between fork and exec, so the CLI and every
+// unrelated process keep their own limits.
+#[cfg(unix)]
+const MAX_EXEC_MEMORY_BYTES: u64 = 1024 * 1024 * 1024;
+#[cfg(unix)]
+const MAX_EXEC_CPU_SECONDS: u64 = 120;
+#[cfg(unix)]
+const MAX_EXEC_FILE_BYTES: u64 = 128 * 1024 * 1024;
+#[cfg(unix)]
+const MAX_EXEC_OPEN_FILES: u64 = 512;
 // A search walks a bounded tree and returns a bounded number of numbered lines.
 const MAX_SEARCH_FILES: usize = 400;
 const MAX_SEARCH_FILE: u64 = 1024 * 1024;
@@ -520,6 +533,10 @@ impl Workspace {
         command.stderr(Stdio::piped());
         // The child leads its own group so the timeout ends the whole tree.
         command.process_group(0);
+        // Caps go on inside the freshly forked child before the program
+        // starts; a platform that rejects one fails the spawn rather than
+        // running without its limits.
+        exec_caps::apply(&mut command);
         let mut child = command.spawn().map_err(|_| "cannot start program")?;
         let stdout = drain(child.stdout.take().expect("piped stdout"), MAX_EXEC_OUTPUT);
         let stderr = drain(child.stderr.take().expect("piped stderr"), MAX_EXEC_OUTPUT);
@@ -772,6 +789,47 @@ impl Workspace {
                 Ok(json!({"entries":entries,"truncated":truncated}).to_string())
             }
             _ => Err("unknown tool"),
+        }
+    }
+}
+
+/// The one deliberate unsafe site in the library: POSIX resource limits
+/// have no safe std equivalent and must be applied inside the child
+/// between fork and exec. The closure calls `setrlimit` only; a platform
+/// that refuses a cap makes the spawn fail so nothing runs without its
+/// limits.
+#[cfg(unix)]
+mod exec_caps {
+    use super::{
+        MAX_EXEC_CPU_SECONDS, MAX_EXEC_FILE_BYTES, MAX_EXEC_MEMORY_BYTES, MAX_EXEC_OPEN_FILES,
+    };
+    use std::io;
+    use std::process::Command;
+
+    /// SAFETY: `pre_exec` runs the closure once in the freshly forked child
+    /// before exec. The closure touches no state the parent owns and calls
+    /// only async-signal-safe functions (`setrlimit`); returning the OS
+    /// error aborts the spawn instead of exceeding the policy.
+    #[allow(unsafe_code)]
+    pub(super) fn apply(command: &mut Command) {
+        unsafe {
+            command.pre_exec(|| -> io::Result<()> {
+                let cap = |resource: libc::c_int, value: u64| {
+                    let limit = libc::rlimit {
+                        rlim_cur: value as libc::rlim_t,
+                        rlim_max: value as libc::rlim_t,
+                    };
+                    if libc::setrlimit(resource, &limit) != 0 {
+                        return Err(io::Error::last_os_error());
+                    }
+                    Ok(())
+                };
+                cap(libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES)?;
+                cap(libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS)?;
+                cap(libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES)?;
+                cap(libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES)?;
+                Ok(())
+            });
         }
     }
 }

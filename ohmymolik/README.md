@@ -27,7 +27,9 @@ the edit applies — a stale hash, a missing match or a binary file is reported
 as it would fail rather than rendered as a diff. `--allow-unsafe-execution`
 additionally advertises `run_command` (Unix only): one program per call,
 started without a shell, with an empty environment, a workspace-relative
-cwd, captured output capped per stream and a hard timeout that kills the
+cwd, captured output capped per stream, POSIX resource caps (1 GiB
+address space, 120 s CPU, 128 MiB per written file, 512 open descriptors)
+and a hard timeout that kills the
 process group. Network and filesystem isolation are not implemented yet, so
 the flag is named for what it is; platforms without support refuse the tool
 entirely. It still has **no shell, sandbox, rich approval UI, TUI, theme

@@ -143,7 +143,7 @@ pub fn request_body(
     }
     if allow_exec {
         system.push_str(
-            "When the human enabled command execution, run_command starts one program with no shell, an empty environment, a workspace cwd, bounded captured output and a hard timeout; report exactly what it returned. ",
+            "When the human enabled command execution, run_command starts one program with no shell, an empty environment, a workspace cwd, bounded captured output, fixed resource caps and a hard timeout; report exactly what it returned. ",
         );
     }
     if allow_edit || allow_exec {

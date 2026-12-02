@@ -85,7 +85,9 @@ way the approval is printed to stderr, with a bounded preview of the
 replacement an `edit_file` call would make under its current checks.
 `--allow-unsafe-execution` additionally advertises `run_command`: one
 program per call, no shell, empty environment, workspace-relative cwd,
-per-stream output caps and a hard timeout that ends the process group; it
+per-stream output caps, POSIX resource caps (1 GiB address space, 120 s
+CPU, 128 MiB per written file, 512 open descriptors, applied between fork
+and exec) and a hard timeout that ends the process group; it
 stays refused where support is missing and never reaches the MCP server.
 `begin_execution` claims a call once and `record_result` accepts only the
 claimed ID. Calls execute sequentially and every call result is returned in

@@ -244,6 +244,15 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   CI xanh toàn OS (fmt/clippy/test Linux+macOS+Windows, pytest, playwright,
   docs — 33 check pass trên head `c463359`); Unix chạy 6 test exec, Windows
   pin đúng refusal.
+- **Tiến độ (slice resource caps, P5):** child chạy dưới hard limit POSIX
+  là hằng số policy của tool (không phải tham số): 1 GiB địa chỉ, 120 s CPU,
+  128 MiB/file, 512 descriptor; áp trong child giữa fork và exec qua
+  `pre_exec` + `setrlimit` — unsafe duy nhất cô lập trong mod `exec_caps`
+  có SAFETY note (refuse → spawn fail); crate lib đổi `forbid(unsafe_code)`
+  → `deny` với allow scoped duy nhất, `main.rs` giữ `forbid`.
+  SIGXFSZ/SIGXCPU hiện trong evidence `signal`. Windows vẫn refuse
+  toàn bộ tool, chưa cần Job Object caps. Còn mở: rlimit rìa khác
+  (NPROC Linux), namespace/Seatbelt/Job Object cho các rung isolation sau.
 
 ### P5 — Chạy test/lệnh và cô lập
 

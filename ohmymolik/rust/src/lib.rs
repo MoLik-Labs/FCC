@@ -2,7 +2,11 @@
 //!
 //! The session core does not enforce a sandbox or authenticate approvers.
 //! The chat, workspace and MCP adapters perform I/O and are experimental.
-#![forbid(unsafe_code)]
+// unsafe is denied crate-wide. The single deliberate exception is
+// `workspace::exec_caps`, which applies POSIX resource limits inside the
+// exec'd child (no safe std equivalent exists) and carries its own
+// SAFETY note; everything else stays forbidden.
+#![deny(unsafe_code)]
 pub mod chat;
 pub mod mcp;
 pub mod sha256;

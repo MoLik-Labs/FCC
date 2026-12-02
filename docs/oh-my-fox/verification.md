@@ -391,3 +391,24 @@ flag is named for what it is. The approval prompt prints an exec preview
 approval for run_command exactly as it does for edit_file. Tests pin the
 opt-in default, the evidence contract, the empty environment, the group
 kill, truncation, cwd validation and the cross-platform refusal.
+
+## Per-OS resource caps (P5, second slice)
+
+`run_command` children now run under hard POSIX resource limits that are
+policy constants of the tool, never per-call arguments: 1 GiB of address
+space (`RLIMIT_AS`), 120 s of CPU time (`RLIMIT_CPU`, matching the
+wall-clock ceiling), 128 MiB per written file (`RLIMIT_FSIZE`) and 512
+open file descriptors (`RLIMIT_NOFILE`), soft and hard at the same value.
+The caps are applied inside the freshly forked child between fork and exec
+through `pre_exec` + `setrlimit` — the only unsafe code in the tool,
+isolated in a single `exec_caps` module with a SAFETY note; the library
+crate switches from `#![forbid(unsafe_code)]` to `#![deny(unsafe_code)]`
+with one scoped allow there, while `main.rs` keeps `forbid`. If the
+platform rejects a cap, the spawn itself fails and the tool reports
+"error: cannot start program" instead of running unbounded. A writer that exceeds the file-size cap dies
+on SIGXFSZ and an over-CPU child on SIGXCPU, both surfacing in the
+evidence `signal` field like the timeout kill. Tests pin the reported
+`ulimit` values from inside a capped child (readable identically by dash
+and bash) and the SIGXFSZ end of a 200 MiB write. Windows still refuses
+the whole tool, so no Job Object caps are claimed there.
+

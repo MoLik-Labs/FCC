@@ -877,4 +877,49 @@ mod exec {
             "error: invalid tool arguments"
         );
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_caps_are_policy_not_arguments() {
+        let root = temp();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(
+                &["sh", "-c", "echo as=$(ulimit -v) cpu=$(ulimit -t) files=$(ulimit -n)"],
+                ".",
+                1000,
+            ),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0));
+        let stdout = evidence["stdout"].as_str().unwrap();
+        // Address space is reported in KiB, CPU time in seconds and the
+        // descriptor limit as a plain count, on both dash and bash.
+        assert!(stdout.contains("as=1048576"), "{stdout}");
+        assert!(stdout.contains("cpu=120"), "{stdout}");
+        assert!(stdout.contains("files=512"), "{stdout}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_file_size_cap_ends_the_writer() {
+        let root = temp();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(
+                &["dd", "if=/dev/zero", "of=big.bin", "bs=1048576", "count=200"],
+                ".",
+                30000,
+            ),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        // 200 MiB of writes against the 128 MiB per-file cap: the writer
+        // dies on SIGXFSZ instead of finishing the file.
+        assert_eq!(evidence["exit"], serde_json::Value::Null);
+        assert_eq!(evidence["signal"], serde_json::json!("SIGXFSZ"));
+        assert_eq!(evidence["timed_out"], serde_json::json!(false));
+        let _ = fs::remove_dir_all(&root);
+    }
 }

@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use std::path::Path;
 
 fn help() {
-    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit | --ask-edit] [--allow-unsafe-execution] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit or --ask-edit the tools are read-only. With either\nflag the model may propose edit_file, each call is approved for this run\nonly, and the edit applies only when old_text occurs exactly once and the\nfile's current SHA-256 matches expected_sha256. --allow-edit approves every\ncall up front; --ask-edit prints the preview and reads one decision from\nstdin, denying anything that is not an explicit y or yes; it covers\nrun_command too. --ask-edit cannot read approvals after --prompt-stdin, so\ngive the prompt as an argument.\n--allow-unsafe-execution additionally advertises run_command (Unix only):\nthe program starts without a shell, with an empty environment, a\nworkspace-relative cwd, captured output capped per stream and a hard\ntimeout that ends the process group. Network and filesystem isolation are\nnot implemented, so treat it as unsafe; platforms without support refuse.\nThe MCP server always stays read-only.");
+    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit | --ask-edit] [--allow-unsafe-execution] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit or --ask-edit the tools are read-only. With either\nflag the model may propose edit_file, each call is approved for this run\nonly, and the edit applies only when old_text occurs exactly once and the\nfile's current SHA-256 matches expected_sha256. --allow-edit approves every\ncall up front; --ask-edit prints the preview and reads one decision from\nstdin, denying anything that is not an explicit y or yes; it covers\nrun_command too. --ask-edit cannot read approvals after --prompt-stdin, so\ngive the prompt as an argument.\n--allow-unsafe-execution additionally advertises run_command (Unix only):\nthe program starts without a shell, with an empty environment, a\nworkspace-relative cwd, captured output capped per stream, POSIX resource\ncaps (1 GiB address space, 120 s CPU, 128 MiB per written file, 512 open\nfiles) and a hard timeout that ends the process group.\nNetwork and filesystem isolation are not implemented, so treat it as\nunsafe; platforms without support refuse.\nThe MCP server always stays read-only.");
 }
 
 fn clean_terminal(text: &str) -> String {
@@ -216,6 +216,9 @@ fn run(args: &[String]) -> Result<(), String> {
                         eprintln!(
                             "exec preview argv={} cwd={} timeout={} ms env=empty",
                             args["argv"], args["cwd"], args["timeout_ms"]
+                        );
+                        eprintln!(
+                            "exec preview caps: address_space=1GiB cpu=120s file_size=128MiB open_files=512"
                         );
                     }
                 }
