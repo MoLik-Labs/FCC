@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 pub mod chat;
 pub mod mcp;
+pub mod sha256;
 pub mod sse;
 pub mod stream;
 pub mod theme;

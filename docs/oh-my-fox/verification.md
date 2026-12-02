@@ -264,3 +264,46 @@ callers, and stamp invalidation when sources, the external brand asset or
 parallelism. Pyrefly stays at 0 diagnostics repo-wide. This establishes the
 race fix on Linux only; the Windows/macOS matrix must be confirmed by CI, and
 blob-URL log fetching depends on signed URLs that expire.
+
+## SSE push keeps its completed prefix (P2)
+
+The previously recorded defect said `sse::Decoder::push` lost events when the
+same chunk contained a later framing error. `push` now returns
+`Result<Vec<Event>, (Vec<Event>, Error)>`, so the completed prefix ships with
+the error and `push_into` remains the primitive for callers that own a buffer.
+A new test covers the invalid-UTF-8 and event-too-large cases plus poisoning;
+the existing chunk-boundary and poisoning tests were updated to the new shape.
+The decoder still is not wired into a live HTTP transport.
+
+## Opt-in hash-preconditioned edit_file (P4, first slice)
+
+`Workspace` gained `allow_editing`/`allow_editing_if` and an `edit_file` tool
+that is never part of the read-only spec set. It fails closed unless the CLI
+was started with `--allow-edit`, requires `expected_sha256` (lowercase hex
+SHA-256 of the current file bytes) to match what is on disk at edit time,
+accepts only regular UTF-8 files without NUL bytes up to 1 MiB, requires
+`old_text` (non-empty, at most 256 KiB, as is `new_text`) to occur exactly
+once, writes a temporary file in the same directory, fsyncs and renames over
+the target (atomic on POSIX, best-effort replace on Windows), removes the
+temporary file on failure and returns evidence JSON with `applied`, `path`,
+byte counts and `new_sha256`. SHA-256 is an in-tree FIPS 180-4 implementation
+(`src/sha256.rs`) verified against NIST vectors, million-`a`, block-boundary
+lengths and incremental-update equivalence; it is not constant-time, which is
+irrelevant for local file hashing.
+
+Chat integration: with `--allow-edit`, the request advertises the `edit_file`
+schema, the system prompt describes the precondition, the tool registers as
+`Access::Mutating`, and the non-interactive loop approves each call (evidence
+printed to stderr) because consent was given at startup. Without the flag the
+tool is neither advertised nor registered, and the MCP stdio server rejects
+`edit_file` as an unknown tool, so it stays read-only there. Local
+verification: 53 Rust tests pass (`cargo test --locked --offline`), including
+CLI help/version truthfulness, approval round-trip against a mock endpoint
+with a real file edit, denial cases (stale hash, missing/duplicate `old_text`,
+empty or oversized text, binary and non-UTF-8 files, oversize, symlinks,
+missing paths, malformed digests rejected at the schema layer) and MCP
+rejection; fmt, clippy `-D warnings` and the official Python MCP SDK 1.30.0
+roundtrip pass. The toolchain and vendored sources remain the temporary,
+non-byte-verified ones described above. Not established: interactive per-call
+approval UI, cross-platform rename semantics, concurrent-edit conflict
+handling, or any live model run.

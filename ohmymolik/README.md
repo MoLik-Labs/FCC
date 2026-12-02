@@ -13,8 +13,15 @@ Chat Completions endpoint to answer a prompt and inspect a trusted workspace
 with `read_file`, `read_file_range`, `read_file_chunk` and `list_files`. It uses system `curl`
 and is non-streaming.
 The endpoint receives the prompt and any file contents the model requests.
-It has **no editing, shell, sandbox, approval UI, TUI, theme persistence or
-session persistence**, and is not yet a complete coding agent. The earlier Go
+With `--allow-edit` the run additionally advertises `edit_file`: one exact
+occurrence of `old_text` is replaced only when the supplied `expected_sha256`
+matches the file's current SHA-256, the file is UTF-8 and at most 1 MiB, and
+the replacement is written to a temporary file in the same directory and
+renamed over the target. Consent is per-run (`--allow-edit`), not per-call;
+denial by default still applies when the flag is absent, and every approval is
+printed to stderr. It still has **no shell, sandbox, approval UI, TUI, theme
+persistence or session persistence**, and is not yet a complete coding agent.
+The earlier Go
 prototype is retained at [`../ohmyfox/`](../ohmyfox/README.md), with its
 historical path and `OMF_API_KEY` unchanged for compatibility.
 

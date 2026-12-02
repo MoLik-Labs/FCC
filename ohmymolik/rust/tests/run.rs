@@ -78,6 +78,11 @@ fn cli_executes_read_only_loop_against_mock_endpoint() {
                 "inspect \"quoted\" \\ slash\nsecond line 🦊"
             );
             assert_eq!(value["stream"], false);
+            assert!(value["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|t| t["function"]["name"] != "edit_file"));
             let reply = if turn == 0 {
                 serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"hello.txt\"}"}}]}}]})
             } else {
@@ -226,5 +231,94 @@ fn cli_model_can_page_through_large_workspace_file() {
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         "Read the requested lines.\n"
+    );
+}
+
+#[test]
+fn allow_edit_runs_hash_preconditioned_edit_through_approval() {
+    use oh_my_molik::sha256;
+    let root = std::env::temp_dir().join(format!("molik-edit-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let original = "plan: write the test\nstatus: secret sample\n";
+    fs::write(root.join("plan.txt"), original).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let digest = sha256::hex_lowercase(&sha256::digest(original.as_bytes()));
+    let edit_arguments = serde_json::json!({
+        "path": "plan.txt",
+        "old_text": "secret sample",
+        "new_text": "redacted",
+        "expected_sha256": digest,
+    })
+    .to_string();
+    let server = thread::spawn(move || {
+        for turn in 0..2 {
+            let stream = accept_with_timeout(&listener);
+            let (headers, body) = request(&stream);
+            assert!(headers
+                .to_ascii_lowercase()
+                .contains("authorization: bearer test-key"));
+            let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let reply = if turn == 0 {
+                assert!(value["tools"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|t| t["function"]["name"] == "edit_file"));
+                assert!(value["messages"][0]["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("expected_sha256"));
+                serde_json::json!({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"edit1","type":"function","function":{"name":"edit_file","arguments":edit_arguments}}]}}]})
+            } else {
+                let result = value["messages"][3]["content"].as_str().unwrap();
+                let evidence: serde_json::Value = serde_json::from_str(result).unwrap();
+                assert_eq!(evidence["applied"], serde_json::json!(true));
+                assert_eq!(evidence["path"], serde_json::json!("plan.txt"));
+                serde_json::json!({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Edited and finished."}}]})
+            };
+            respond(&stream, "200 OK", &reply.to_string(), "");
+        }
+    });
+    let mut child = Command::new(env!("CARGO_BIN_EXE_oh-my-molik"))
+        .args([
+            "run",
+            "--endpoint",
+            &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+            "--model",
+            "example",
+            "--workspace",
+            root.to_str().unwrap(),
+            "--allow-edit",
+            "--prompt-stdin",
+        ])
+        .env("OMM_API_KEY", "test-key")
+        .env("NO_PROXY", "127.0.0.1,localhost")
+        .env("no_proxy", "127.0.0.1,localhost")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"update the plan file")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    server.join().unwrap();
+    let updated = fs::read(root.join("plan.txt")).unwrap();
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(updated, b"plan: write the test\nstatus: redacted\n");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Approving edit_file"));
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "Edited and finished.\n"
     );
 }

@@ -101,6 +101,16 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   đổi). Xác thực local: 359/359 e2e pass với `-n 4 --dist=worksteal`
   (cấu hình tương đương CI), pyrefly toàn repo 0 diagnostics. Windows shard
   chưa có log trực tiếp nhưng chạy cùng code; cần chờ matrix sau push.
+  **Cập nhật:** sau push, Linux shard 1/3 và 2/3 chuyển sang pass, xác nhận
+  fix race. Windows 1/3 còn fail một test duy nhất:
+  `test_reference_navigation_and_search` timeout 30s chờ `#localsearch-input`
+  sau khi click nút Search — VitePress gắn listener khi hydrate, click trên
+  runner chậm có thể diễn ra trước hydration. Đã thêm
+  `open_vitepress_local_search` retry click đến khi modal mở; toàn bộ 359
+  e2e pass lại local với 4 workers. `docs/site` đồng thời ghi nhận advisory
+  critical mới `cross-spawn` (GHSA-ghv9-86vm-4v8m, command injection trên
+  Windows) qua chuỗi `@cloudflare/nimbus-docs`; pin `overrides` về 7.1.2,
+  `npm audit` về 0.
 - Phân loại lỗi Pyrefly theo module/nhóm; sửa dần với gate thật, không đổi
   phạm vi âm thầm. **Tiến độ:** đo lại trên head hiện tại cho thấy 330 chẩn
   đoán đều nằm ở 18 script `bench_local` lịch sử (nhiều script import API đã
@@ -176,6 +186,15 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
 - **Thoát:** e2e model→proposal→human decision→edit→verification; deny,
   noninteractive, timeout, stale proposal, crash, race và platform tests;
   review security và không có known critical/high mở trong phạm vi feature.
+  **Tiến độ (slice đầu, P4):** `edit_file` với precondition SHA-256 bắt buộc
+  (in-tree FIPS 180-4 implementation verified bằng NIST vectors), exact-match
+  duy nhất, bounds 1 MiB file / 256 KiB text, atomic temp+rename, từ chối
+  symlink/binary/NUL. Opt-in qua `--allow-edit` cho Chat CLI (mutation access
+  + approval được in ra stderr), MCP stdio giữ read-only. Session approval
+  protocol hiện có được dùng thật lần đầu. 53 Rust tests, fmt, Clippy và
+  MCP SDK roundtrip pass; chi tiết và giới hạn trong
+  `docs/oh-my-fox/verification.md`. Còn mở: per-call approval UI, preview
+  diff, conflict/retry UX, nhiều file, Windows rename semantics.
 
 ### P5 — Chạy test/lệnh và cô lập
 

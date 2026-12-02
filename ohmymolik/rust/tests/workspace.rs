@@ -291,3 +291,191 @@ fn chunk_rejects_truncated_utf8_at_page_boundary() {
         .is_err());
     fs::remove_dir_all(root).unwrap();
 }
+
+mod edit {
+    use super::temp;
+    use oh_my_molik::sha256;
+    use oh_my_molik::workspace::Workspace;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    fn digest_hex(bytes: &[u8]) -> String {
+        sha256::hex_lowercase(&sha256::digest(bytes))
+    }
+
+    fn edit_args(path: &str, old: &str, new: &str, hash: &str) -> String {
+        serde_json::json!({
+            "path": path,
+            "old_text": old,
+            "new_text": new,
+            "expected_sha256": hash,
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn edit_requires_the_explicit_opt_in() {
+        let root = temp();
+        fs::write(root.join("note.txt"), "alpha beta").unwrap();
+        let workspace = Workspace::new(&root).unwrap();
+        let hash = digest_hex(b"alpha beta");
+        let reply = workspace.call("edit_file", &edit_args("note.txt", "alpha", "gamma", &hash));
+        assert!(
+            reply.starts_with("error: editing is not enabled"),
+            "{reply}"
+        );
+        assert_eq!(fs::read(root.join("note.txt")).unwrap(), b"alpha beta");
+        let readonly = Workspace::new(&root).unwrap().allow_editing_if(false);
+        let reply = readonly.call("edit_file", &edit_args("note.txt", "alpha", "gamma", &hash));
+        assert!(
+            reply.starts_with("error: editing is not enabled"),
+            "{reply}"
+        );
+    }
+
+    #[test]
+    fn edit_applies_one_exact_replacement_with_evidence() {
+        let root = temp();
+        let content = "line one\nline two with cáo 🦊\nline three\n";
+        fs::write(root.join("story.txt"), content).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let reply = workspace
+            .call(
+                "edit_file",
+                &edit_args(
+                    "story.txt",
+                    "line two with cáo 🦊",
+                    "the fox escaped",
+                    &digest_hex(content.as_bytes()),
+                ),
+            )
+            .to_string();
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["applied"], serde_json::json!(true));
+        assert_eq!(evidence["path"], serde_json::json!("story.txt"));
+        let updated = fs::read(root.join("story.txt")).unwrap();
+        assert_eq!(
+            evidence["new_sha256"],
+            serde_json::json!(digest_hex(&updated))
+        );
+        assert_eq!(
+            String::from_utf8(updated).unwrap(),
+            "line one\nthe fox escaped\nline three\n"
+        );
+        // The next edit with the old hash must fail closed.
+        let reply = workspace.call(
+            "edit_file",
+            &edit_args(
+                "story.txt",
+                "fox escaped",
+                "fox returned",
+                &digest_hex(content.as_bytes()),
+            ),
+        );
+        assert!(
+            reply.starts_with("error: file changed since it was read"),
+            "{reply}"
+        );
+    }
+
+    #[test]
+    fn edit_rejects_missing_duplicate_and_empty_old_text() {
+        let root = temp();
+        fs::write(root.join("doc.txt"), "once once twice once").unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let hash = digest_hex(b"once once twice once");
+        for (old, reason) in [
+            ("never present", "old text not found"),
+            ("once", "old text appears more than once"),
+        ] {
+            let reply = workspace.call("edit_file", &edit_args("doc.txt", old, "x", &hash));
+            assert!(reply.starts_with(&format!("error: {reason}")), "{reply}");
+        }
+        let reply = workspace.call("edit_file", &edit_args("doc.txt", "", "x", &hash));
+        assert!(
+            reply.starts_with("error: edit text exceeds size limits"),
+            "{reply}"
+        );
+        assert_eq!(
+            fs::read(root.join("doc.txt")).unwrap(),
+            b"once once twice once"
+        );
+    }
+
+    #[test]
+    fn edit_rejects_bad_digests_oversize_binary_and_symlinks() {
+        let root = temp();
+        fs::write(root.join("doc.txt"), "content").unwrap();
+        fs::write(root.join("binary.bin"), b"a\0b").unwrap();
+        fs::write(root.join("latin.bin"), b"caf\xe9").unwrap();
+        fs::write(root.join("big.txt"), vec![b'x'; 1024 * 1024 + 1]).unwrap();
+        fs::write(root.join("real.txt"), "pointed").unwrap();
+        #[cfg(unix)]
+        symlink("real.txt", root.join("link.txt")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_editing();
+        let cases = [
+            (
+                "doc.txt",
+                ("content", "new", "not-a-digest"),
+                "invalid tool arguments",
+            ),
+            (
+                "doc.txt",
+                ("content", "new", &"a".repeat(64)),
+                "file changed since it was read",
+            ),
+            (
+                "binary.bin",
+                ("a", "b", &digest_hex(b"a\0b")),
+                "file is not UTF-8 text",
+            ),
+            (
+                "latin.bin",
+                ("caf", "x", &digest_hex(b"caf\xe9")),
+                "file is not UTF-8 text",
+            ),
+            (
+                "big.txt",
+                ("x", "y", &digest_hex(&vec![b'x'; 1024 * 1024 + 1])),
+                "file exceeds edit size limit",
+            ),
+            (
+                "missing.txt",
+                ("x", "y", &digest_hex(b"x")),
+                "path is unavailable",
+            ),
+        ];
+        for (path, (old, new, hash), reason) in cases {
+            let reply = workspace.call("edit_file", &edit_args(path, old, new, hash));
+            assert!(reply.starts_with(&format!("error: {reason}")), "{reply}");
+        }
+        #[cfg(unix)]
+        {
+            let reply = workspace.call(
+                "edit_file",
+                &edit_args("link.txt", "pointed", "moved", &digest_hex(b"pointed")),
+            );
+            assert!(reply.starts_with("error: symlinks"), "{reply}");
+            assert_eq!(fs::read(root.join("real.txt")).unwrap(), b"pointed");
+        }
+        assert_eq!(fs::read(root.join("doc.txt")).unwrap(), b"content");
+        // Oversized edit text is rejected before any read.
+        let reply = workspace.call(
+            "edit_file",
+            &edit_args(
+                "doc.txt",
+                &"y".repeat(256 * 1024 + 1),
+                "x",
+                &digest_hex(b"content"),
+            ),
+        );
+        assert!(
+            reply.starts_with("error: edit text exceeds size limits"),
+            "{reply}"
+        );
+        assert_eq!(
+            workspace.call("edit_file", r#"{"path":"doc.txt","old_text":"content"}"#),
+            "error: invalid tool arguments"
+        );
+    }
+}

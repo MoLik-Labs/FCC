@@ -57,13 +57,13 @@ fn parse_checks_protocol_and_refuses_incomplete_or_mixed_results() {
     ] {
         assert!(parse(value).is_err());
     }
-    assert!(request_body("", &[]).is_err());
+    assert!(request_body("", &[], false).is_err());
 }
 
 #[test]
 fn chat_advertises_paginated_read_schema() {
     let request: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[]).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
     let range = request["tools"]
         .as_array()
         .unwrap()
@@ -83,7 +83,7 @@ fn chat_advertises_paginated_read_schema() {
 #[test]
 fn chat_advertises_byte_chunk_schema() {
     let request: serde_json::Value =
-        serde_json::from_slice(&request_body("test", &[]).unwrap()).unwrap();
+        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
     let chunk = request["tools"]
         .as_array()
         .unwrap()
@@ -98,4 +98,28 @@ fn chat_advertises_byte_chunk_schema() {
         chunk["function"]["parameters"]["additionalProperties"],
         false
     );
+}
+
+#[test]
+fn edit_tool_is_advertised_only_when_editing_is_allowed() {
+    let plain: serde_json::Value =
+        serde_json::from_slice(&request_body("test", &[], false).unwrap()).unwrap();
+    let tools = plain["tools"].as_array().unwrap();
+    assert!(tools.iter().all(|t| t["function"]["name"] != "edit_file"));
+    let prompt = plain["messages"][0]["content"].as_str().unwrap();
+    assert!(prompt.contains("Never claim to have modified"));
+
+    let editing: serde_json::Value =
+        serde_json::from_slice(&request_body("test", &[], true).unwrap()).unwrap();
+    let tools = editing["tools"].as_array().unwrap();
+    let edit = tools
+        .iter()
+        .find(|t| t["function"]["name"] == "edit_file")
+        .expect("edit_file must be advertised when editing is allowed");
+    assert_eq!(
+        edit["function"]["parameters"]["required"],
+        json!(["path", "old_text", "new_text", "expected_sha256"])
+    );
+    let prompt = editing["messages"][0]["content"].as_str().unwrap();
+    assert!(prompt.contains("expected_sha256"));
 }

@@ -47,14 +47,18 @@ impl Decoder {
     }
 
     /// Feed raw HTTP body bytes. Delivers events in order after a blank line.
-    /// If the input contains a later framing error, this convenience method
-    /// returns only the error and discards events produced by this call. Use
-    /// `push_into` when the caller needs the already-complete prefix instead.
+    /// Even when the chunk contains a later framing error, every event that
+    /// completed before it is returned alongside the error, so a streaming
+    /// caller never loses committed output. The decoder is poisoned either
+    /// way; discard it after the error. `push_into` is the primitive when a
+    /// caller already owns an event buffer.
     /// Bytes must be bounded by the caller at the network layer as well.
-    pub fn push(&mut self, bytes: &[u8]) -> Result<Vec<Event>, Error> {
+    pub fn push(&mut self, bytes: &[u8]) -> Result<Vec<Event>, (Vec<Event>, Error)> {
         let mut out = Vec::new();
-        self.push_into(bytes, &mut out)?;
-        Ok(out)
+        match self.push_into(bytes, &mut out) {
+            Ok(()) => Ok(out),
+            Err(error) => Err((out, error)),
+        }
     }
 
     /// Append complete events to `out`, preserving the prefix on a later error.

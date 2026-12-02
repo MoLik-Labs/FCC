@@ -1,8 +1,12 @@
-//! Read-only best-effort workspace inspection. Not an OS sandbox.
+//! Read-only best-effort workspace inspection, plus an opt-in, hash-preconditioned
+//! exact-text file edit. Not an OS sandbox.
 use serde_json::{json, Value};
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::sha256;
 
 const MAX_FILE: u64 = 64 * 1024;
 const MAX_ENTRIES: usize = 200;
@@ -10,6 +14,9 @@ const MAX_SCAN: u64 = 4 * 1024 * 1024;
 // JSON escaping may expand each byte up to sixfold. Keep within Session's 64 KiB result limit.
 const MAX_PAGE_BYTES: usize = 8 * 1024;
 const MAX_PAGE_LINES: u64 = 200;
+// Editing rewrites the whole file, so its bound stays tighter than the read scan.
+const MAX_EDIT_FILE: u64 = 1024 * 1024;
+const MAX_EDIT_TEXT: usize = 256 * 1024;
 
 /// A single source of truth for the Chat and MCP tool schemas.
 pub fn tool_specs() -> Vec<Value> {
@@ -19,6 +26,22 @@ pub fn tool_specs() -> Vec<Value> {
         json!({"name":"read_file_range", "description":"Read a numbered page of UTF-8 lines. Use next_line to continue; scanning is capped at the first 4 MiB.", "parameters":{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","minimum":1},"line_count":{"type":"integer","minimum":1,"maximum":200}},"required":["path","start_line","line_count"],"additionalProperties":false}}),
         json!({"name":"read_file_chunk", "description":"Read up to 8 KiB of UTF-8 text at a byte offset. Start at zero and use next_offset to continue, even beyond 4 MiB. The offset must be a UTF-8 character boundary.", "parameters":{"type":"object","properties":{"path":{"type":"string"},"byte_offset":{"type":"integer","minimum":0}},"required":["path","byte_offset"],"additionalProperties":false}}),
     ]
+}
+
+pub(crate) fn is_sha256_digest(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn same_digest(actual: &str, expected: &str) -> bool {
+    is_sha256_digest(expected) && actual == expected
+}
+
+/// The schema for the opt-in edit tool; never part of the read-only `tool_specs`.
+pub fn edit_tool_spec() -> Value {
+    json!({"name":"edit_file","description":"Replace one exact occurrence of old_text in a UTF-8 workspace file. Requires expected_sha256, the lowercase SHA-256 of the current file content, so read the file first. Fails when the content changed or old_text does not appear exactly once.","parameters":{"type":"object","properties":{"path":{"type":"string"},"old_text":{"type":"string","minLength":1},"new_text":{"type":"string"},"expected_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["path","old_text","new_text","expected_sha256"],"additionalProperties":false}})
 }
 
 pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
@@ -44,6 +67,15 @@ pub(crate) fn valid_tool_arguments(name: &str, value: &Value) -> bool {
                     .and_then(Value::as_u64)
                     .is_some_and(|n| (1..=MAX_PAGE_LINES).contains(&n))
         }
+        "edit_file" => {
+            args.len() == 4
+                && args.get("old_text").and_then(Value::as_str).is_some()
+                && args.get("new_text").and_then(Value::as_str).is_some()
+                && args
+                    .get("expected_sha256")
+                    .and_then(Value::as_str)
+                    .is_some_and(is_sha256_digest)
+        }
         _ => false,
     }
 }
@@ -60,6 +92,7 @@ fn is_git_metadata(name: &std::ffi::OsStr) -> bool {
 
 pub struct Workspace {
     root: PathBuf,
+    editing: bool,
 }
 
 impl Workspace {
@@ -74,7 +107,22 @@ impl Workspace {
         if !root.is_dir() {
             return Err("workspace must be an existing directory");
         }
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            editing: false,
+        })
+    }
+
+    /// Opt in to `edit_file`. The MCP server never calls this; editing stays
+    /// read-only there. Consent comes from the human via `--allow-edit`, and
+    /// every edit still requires the file's current SHA-256 to match.
+    pub fn allow_editing(self) -> Self {
+        self.allow_editing_if(true)
+    }
+
+    pub fn allow_editing_if(mut self, enabled: bool) -> Self {
+        self.editing = self.editing || enabled;
+        self
     }
 
     fn resolve(&self, path: &str) -> Result<PathBuf, &'static str> {
@@ -125,6 +173,14 @@ impl Workspace {
                 path,
                 args["start_line"].as_u64().unwrap(),
                 args["line_count"].as_u64().unwrap(),
+            );
+        }
+        if name == "edit_file" {
+            return self.edit_file(
+                path,
+                args["old_text"].as_str().unwrap_or(""),
+                args["new_text"].as_str().unwrap_or(""),
+                args["expected_sha256"].as_str().unwrap_or(""),
             );
         }
         self.call_path(name, path)
@@ -237,6 +293,97 @@ impl Workspace {
             current += 1;
         }
         Ok(json!({"lines":lines,"next_line":next}).to_string())
+    }
+
+    /// Apply one exact-text replacement. Fails closed: editing must be enabled,
+    /// the file's current SHA-256 must equal `expected_sha256` (binding the edit
+    /// to the content the caller actually read), and `old_text` must occur
+    /// exactly once. The replacement is written to a temporary file in the same
+    /// directory and renamed over the target, so a failed write leaves the
+    /// original untouched. The rename step is atomic on POSIX; on Windows it is
+    /// a best-effort replace. Durability against power loss is not guaranteed.
+    fn edit_file(
+        &self,
+        path: &str,
+        old_text: &str,
+        new_text: &str,
+        expected_sha256: &str,
+    ) -> Result<String, &'static str> {
+        if !self.editing {
+            return Err("editing is not enabled for this workspace");
+        }
+        if old_text.is_empty() || old_text.len() > MAX_EDIT_TEXT || new_text.len() > MAX_EDIT_TEXT {
+            return Err("edit text exceeds size limits");
+        }
+        let resolved = self.resolve(path)?;
+        let info = fs::symlink_metadata(&resolved).map_err(|_| "path is unavailable")?;
+        if !info.file_type().is_file() {
+            return Err("path is not a regular file");
+        }
+        let mut bytes = Vec::new();
+        File::open(&resolved)
+            .and_then(|file| file.take(MAX_EDIT_FILE + 1).read_to_end(&mut bytes))
+            .map_err(|_| "cannot read file")?;
+        if bytes.len() as u64 > MAX_EDIT_FILE {
+            return Err("file exceeds edit size limit");
+        }
+        if bytes.contains(&0) {
+            return Err("file is not UTF-8 text");
+        }
+        let text = String::from_utf8(bytes).map_err(|_| "file is not UTF-8 text")?;
+        let actual = sha256::hex_lowercase(&sha256::digest(text.as_bytes()));
+        if !same_digest(&actual, expected_sha256) {
+            return Err("file changed since it was read; read it again first");
+        }
+        let matches: Vec<usize> = text
+            .match_indices(old_text)
+            .map(|(offset, _)| offset)
+            .collect();
+        if matches.len() != 1 {
+            return Err(if matches.is_empty() {
+                "old text not found; read the file again"
+            } else {
+                "old text appears more than once; include more surrounding text"
+            });
+        }
+        let at = matches[0];
+        let mut updated = String::with_capacity(text.len() - old_text.len() + new_text.len());
+        updated.push_str(&text[..at]);
+        updated.push_str(new_text);
+        updated.push_str(&text[at + old_text.len()..]);
+        let directory = resolved.parent().ok_or("path is unavailable")?;
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let temporary = directory.join(format!(".fcc-edit-{}-{nanos}", std::process::id()));
+        let outcome = self.write_replacement(&temporary, &resolved, updated.as_bytes());
+        if outcome.is_err() {
+            let _ = fs::remove_file(&temporary);
+        }
+        outcome?;
+        Ok(json!({
+            "applied": true,
+            "path": path,
+            "old_bytes": old_text.len(),
+            "new_bytes": new_text.len(),
+            "new_sha256": sha256::hex_lowercase(&sha256::digest(updated.as_bytes())),
+        })
+        .to_string())
+    }
+
+    fn write_replacement(
+        &self,
+        temporary: &Path,
+        target: &Path,
+        content: &[u8],
+    ) -> Result<(), &'static str> {
+        let mut file = File::create(temporary).map_err(|_| "cannot write edited file")?;
+        file.write_all(content)
+            .map_err(|_| "cannot write edited file")?;
+        file.sync_all().map_err(|_| "cannot flush edited file")?;
+        drop(file);
+        fs::rename(temporary, target).map_err(|_| "cannot replace file")
     }
 
     pub(crate) fn call_path(&self, name: &str, path: &str) -> Result<String, &'static str> {

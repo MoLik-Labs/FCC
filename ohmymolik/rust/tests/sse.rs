@@ -21,7 +21,7 @@ fn every_chunk_boundary_preserves_unicode_and_crlf() {
         }
         d.finish().unwrap();
         assert_eq!(out, expected, "chunk size {chunk}");
-        assert_eq!(d.push(b"x"), Err(Error::Closed));
+        assert!(matches!(d.push(b"x"), Err((_, Error::Closed))));
     }
 }
 
@@ -55,16 +55,55 @@ fn incomplete_event_is_not_dispatched() {
 fn malformed_and_oversized_streams_are_poisoned() {
     assert!(matches!(Decoder::new(0, 1), Err(Error::InvalidLimits)));
     let mut d = Decoder::new(3, 20).unwrap();
-    assert_eq!(d.push(b"1234"), Err(Error::LineTooLong));
-    assert_eq!(d.push(b"\n"), Err(Error::Closed));
+    assert!(matches!(d.push(b"1234"), Err((_, Error::LineTooLong))));
+    assert!(matches!(d.push(b"\n"), Err((_, Error::Closed))));
     let mut d = Decoder::new(100, 3).unwrap();
-    assert_eq!(d.push(b"data: abc\n"), Err(Error::EventTooLarge));
+    assert!(matches!(
+        d.push(b"data: abc\n"),
+        Err((_, Error::EventTooLarge))
+    ));
     let mut d = Decoder::new(100, 100).unwrap();
-    assert_eq!(d.push(b"data: \xff\n"), Err(Error::InvalidUtf8));
+    assert!(matches!(
+        d.push(b"data: \xff\n"),
+        Err((_, Error::InvalidUtf8))
+    ));
     assert_eq!(d.finish(), Err(Error::Closed));
     let mut d = Decoder::new(100, 100).unwrap();
     d.push(b"data: \xf0\x9f").unwrap();
     assert_eq!(d.finish(), Err(Error::InvalidUtf8));
+}
+
+#[test]
+fn push_keeps_completed_prefix_on_mid_chunk_error() {
+    use oh_my_molik::sse::{Decoder, Error, Event};
+
+    let mut decoder = Decoder::new(100, 100).unwrap();
+    let (events, error) = decoder
+        .push(b"data: first\n\ndata: \xff\n\ndata: after\n\n")
+        .unwrap_err();
+    assert_eq!(error, Error::InvalidUtf8);
+    assert_eq!(
+        events,
+        vec![Event {
+            event: "message".into(),
+            data: "first".into()
+        }]
+    );
+    assert!(matches!(
+        decoder.push(b"data: x\n\n"),
+        Err((empty, Error::Closed)) if empty.is_empty()
+    ));
+
+    let mut decoder = Decoder::new(100, 4).unwrap();
+    let (events, error) = decoder.push(b"data: abc\n\ndata: toolong\n\n").unwrap_err();
+    assert_eq!(error, Error::EventTooLarge);
+    assert_eq!(
+        events,
+        vec![Event {
+            event: "message".into(),
+            data: "abc".into()
+        }]
+    );
 }
 
 #[test]

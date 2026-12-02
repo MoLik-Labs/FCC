@@ -6,7 +6,10 @@ fn help_version_and_invalid_arguments_are_truthful() {
     let help = Command::new(bin).arg("--help").output().unwrap();
     assert!(help.status.success());
     let text = String::from_utf8(help.stdout).unwrap();
-    assert!(text.contains("No file editing or command execution"));
+    assert!(text.contains("--allow-edit"));
+    assert!(text.contains("SHA-256"));
+    assert!(text.contains("Command execution is not implemented"));
+    assert!(text.contains("The MCP server always stays read-only"));
     let version = Command::new(bin).arg("--version").output().unwrap();
     assert!(version.status.success());
     assert!(String::from_utf8(version.stdout).unwrap().contains("0.1.0"));
@@ -14,6 +17,22 @@ fn help_version_and_invalid_arguments_are_truthful() {
         Command::new(bin).arg("bogus").status().unwrap().code(),
         Some(2)
     );
+    let duplicate = Command::new(bin)
+        .args([
+            "run",
+            "--endpoint",
+            "http://127.0.0.1:9",
+            "--model",
+            "m",
+            "--workspace",
+            ".",
+            "--allow-edit",
+            "--allow-edit",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(duplicate.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate --allow-edit"));
 }
 
 #[test]

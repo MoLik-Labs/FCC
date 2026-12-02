@@ -1,8 +1,10 @@
 # Oh My Molik: Rust core
 
-This is an experimental read-only assistant, not a complete coding agent.
+This is an experimental assistant, read-only unless editing is explicitly
+enabled; it is not a complete coding agent.
 The CLI supports non-streaming Chat Completions via system curl and bounded
-workspace inspection, a limited read-only MCP stdio server, as well as help,
+workspace inspection, one hash-preconditioned `edit_file` behind `--allow-edit`,
+a limited read-only MCP stdio server, as well as help,
 version and theme-token inspection. The
 Go prototype remains available during migration. FCC remains Python;
 this project does not change its server, streaming, or remote/tunnel support.
@@ -51,9 +53,10 @@ characters, BOM, CR/LF/CRLF and multiline `data` fields. It bounds individual
 lines and accumulated event fields, rejects malformed UTF-8, and discards
 incomplete events on EOF. It deliberately ignores `id` and `retry`; it is not
 an HTTP client, JSON parser, reconnect implementation, provider adapter, or
-proof of end-to-end streaming. If any frame in a `push` call is invalid, that
-call returns an error and its events are not returned; discard the decoder.
-`push_into` instead preserves already-completed events in the caller's vector
+proof of end-to-end streaming. If any frame in a `push` call is invalid, the
+call returns the error together with every event that completed before it; the
+decoder is poisoned either way, so discard it after the error.
+`push_into` instead appends completed events into the caller's vector
 when a later line fails; the caller must decide whether that prefix is safe to
 publish and must still discard the decoder. Neither method authorizes a partial
 tool call. Callers must bound each input chunk and enforce overall response/time
@@ -75,7 +78,9 @@ prompt and registered tool descriptors, validates complete model replies, and
 exposes one next action at a time. A full tool batch is validated before any
 call can be claimed; unknown tool names and reused call IDs are rejected.
 Registered read-only tools may be claimed directly. Each call declared mutating
-requires its own explicit decision; denial is recorded as a tool result.
+requires its own explicit decision; denial is recorded as a tool result. The
+CLI's `--allow-edit` supplies that decision for the whole run and prints each
+approval to stderr; it is coarse consent, not a per-call UI.
 `begin_execution` claims a call once and `record_result` accepts only the
 claimed ID. Calls execute sequentially and every call result is returned in
 model order. There are per-item, transcript, batch and turn limits; lengths

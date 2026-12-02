@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use std::path::Path;
 
 fn help() {
-    println!("Oh My Molik — experimental read-only agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nNo file editing or command execution is implemented.");
+    println!("Oh My Molik — experimental coding agent\n\nUsage:\n  oh-my-molik run --endpoint URL --model MODEL --workspace DIR [--max-turns N] [--allow-edit] [--prompt-stdin | PROMPT]\n  oh-my-molik mcp serve --workspace DIR\n  oh-my-molik theme list\n  oh-my-molik theme show NAME\n  oh-my-molik [--help | --version]\n\nOptional bearer token: OMM_API_KEY environment variable.\nUses system curl for bounded, non-streaming Chat Completions.\nWorkspace checks are best-effort and are not a sandbox.\nWithout --allow-edit the tools are read-only. With --allow-edit the model\nmay propose edit_file, each call is approved for this run only, and the\nedit applies only when old_text occurs exactly once and the file's current\nSHA-256 matches expected_sha256. Command execution is not implemented.\nThe MCP server always stays read-only.");
 }
 
 fn clean_terminal(text: &str) -> String {
@@ -27,6 +27,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let (mut endpoint, mut model, mut workspace) = (None, None, None);
     let mut max_turns = 8usize;
     let (mut prompt, mut stdin) = (None, false);
+    let mut allow_edit = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -35,6 +36,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("duplicate --prompt-stdin".into());
                 }
                 stdin = true;
+            }
+            "--allow-edit" => {
+                if allow_edit {
+                    return Err("duplicate --allow-edit".into());
+                }
+                allow_edit = true;
             }
             "--endpoint" | "--model" | "--workspace" | "--max-turns" => {
                 let value = args.get(i + 1).ok_or("missing option value")?.clone();
@@ -91,27 +98,38 @@ fn run(args: &[String]) -> Result<(), String> {
         prompt = Some(String::from_utf8(bytes).map_err(|_| "prompt must be UTF-8")?);
     }
     let prompt = prompt.ok_or("prompt is required")?;
-    let workspace = Workspace::new(Path::new(&workspace)).map_err(str::to_owned)?;
+    let workspace = Workspace::new(Path::new(&workspace))
+        .map_err(str::to_owned)?
+        .allow_editing_if(allow_edit);
     let mut session = Session::new(
         prompt,
-        vec![
-            Tool {
-                name: "read_file".into(),
-                access: Access::ReadOnly,
-            },
-            Tool {
-                name: "list_files".into(),
-                access: Access::ReadOnly,
-            },
-            Tool {
-                name: "read_file_range".into(),
-                access: Access::ReadOnly,
-            },
-            Tool {
-                name: "read_file_chunk".into(),
-                access: Access::ReadOnly,
-            },
-        ],
+        {
+            let mut tools = vec![
+                Tool {
+                    name: "read_file".into(),
+                    access: Access::ReadOnly,
+                },
+                Tool {
+                    name: "list_files".into(),
+                    access: Access::ReadOnly,
+                },
+                Tool {
+                    name: "read_file_range".into(),
+                    access: Access::ReadOnly,
+                },
+                Tool {
+                    name: "read_file_chunk".into(),
+                    access: Access::ReadOnly,
+                },
+            ];
+            if allow_edit {
+                tools.push(Tool {
+                    name: "edit_file".into(),
+                    access: Access::Mutating,
+                });
+            }
+            tools
+        },
         Limits {
             max_turns,
             ..Limits::default()
@@ -131,8 +149,20 @@ fn run(args: &[String]) -> Result<(), String> {
     loop {
         match session.action() {
             Action::AskModel => {
-                let reply = chat::complete(&endpoint, &model, &key, session.messages())?;
+                let reply =
+                    chat::complete(&endpoint, &model, &key, session.messages(), allow_edit)?;
                 session.accept(reply).map_err(|e| e.to_string())?;
+            }
+            Action::RequestApproval(call) => {
+                // Non-interactive consent: --allow-edit approved every mutating
+                // call for this run at startup. Show what is being approved so
+                // the terminal keeps an evidence trail.
+                eprintln!(
+                    "Approving {} ({} bytes of arguments) for this run because --allow-edit was set.",
+                    call.name,
+                    call.arguments.len()
+                );
+                session.decide(&call.id, true).map_err(|e| e.to_string())?;
             }
             Action::Execute(call) => {
                 let call = session
@@ -158,7 +188,7 @@ fn main() {
     match words.as_slice() {
         [] | ["--help" | "-h"] => help(),
         ["--version" | "-V"] => println!(
-            "oh-my-molik {} (experimental read-only)",
+            "oh-my-molik {} (experimental, read-only unless --allow-edit)",
             env!("CARGO_PKG_VERSION")
         ),
         ["theme", "list"] => {
