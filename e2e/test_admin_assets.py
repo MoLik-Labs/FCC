@@ -212,7 +212,7 @@ def test_admin_loads_current_release_assets_before_rendering_dynamic_content(
     )
     logo_link = page.get_by_role("link", name="Open Oh My Molik on GitHub")
     expect(logo_link).to_be_visible()
-    expect(logo_link).to_have_attribute("href", "https://github.com/MoLik-Labs/FCC")
+    expect(logo_link).to_have_attribute("href", "https://github.com/MoLik-Labs/OMM")
     expect(logo_link).to_have_attribute("target", "_blank")
 
     versioned_root = f"/admin/assets/{package_version()}"
