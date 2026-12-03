@@ -289,7 +289,10 @@ jobs:
           the whole configuration.
           NOTES
           )"
-          gh release upload "$TAG" staging/* --repo "$REPO" --clobber
+          # staging keeps dist/ and extra/ subdirectories, so enumerate the
+          # files instead of globbing directories.
+          asset_files=$(find staging -type f | LC_ALL=C sort)
+          gh release upload "$TAG" $asset_files --repo "$REPO" --clobber
           gh release view "$TAG" --repo "$REPO" --json assets --jq \
             '"Assets: " + ([.assets[].name] | join(", "))'
 
