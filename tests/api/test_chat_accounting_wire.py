@@ -5,23 +5,23 @@ from copy import deepcopy
 
 import pytest
 
-from free_claude_code.api.response_streams import (
+from oh_my_molik.api.response_streams import (
     ManagedStreamingResponse,
     gemini_sse_streaming_response,
 )
-from free_claude_code.application.response_collection import (
+from oh_my_molik.application.response_collection import (
     WireProtocol,
     collect_response,
 )
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.async_iterators import AsyncCloseable
-from free_claude_code.core.chat_completions.request import ChatRequest
-from free_claude_code.core.chat_completions.response import ChatResponseAccumulator
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.open_router.client import OpenRouterProvider
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.async_iterators import AsyncCloseable
+from oh_my_molik.core.chat_completions.request import ChatRequest
+from oh_my_molik.core.chat_completions.response import ChatResponseAccumulator
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.open_router.client import OpenRouterProvider
 from tests.api.test_native_tool_wire_contract import public_frames
 from tests.core.test_chat_accounting_trailers import accounting, terminal
 from tests.core.test_chat_tool_buffer import call, event

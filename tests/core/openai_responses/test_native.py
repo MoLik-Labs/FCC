@@ -3,14 +3,14 @@ from copy import deepcopy
 
 import pytest
 
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.openai_responses.native import (
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.openai_responses.native import (
     NativeResponsesRelay,
     build_native_responses_request,
 )
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
 from tests.wire_payload import object_payload
 
 

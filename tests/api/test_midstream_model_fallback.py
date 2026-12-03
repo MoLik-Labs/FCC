@@ -4,18 +4,18 @@ from collections.abc import Mapping, Sequence
 
 import pytest
 
-from free_claude_code.application.model_fallback import stream_model_candidates
-from free_claude_code.application.response_collection import WireProtocol
-from free_claude_code.application.routing import ProviderModelCandidate
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_delivery import current_stream_delivery
-from free_claude_code.core.stream_recovery import ContinuationSeed
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.endpoint_types import EndpointContext
-from free_claude_code.providers.open_router import OpenRouterProvider
-from free_claude_code.providers.recovery_policy import RecoveryTiming
+from oh_my_molik.application.model_fallback import stream_model_candidates
+from oh_my_molik.application.response_collection import WireProtocol
+from oh_my_molik.application.routing import ProviderModelCandidate
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_delivery import current_stream_delivery
+from oh_my_molik.core.stream_recovery import ContinuationSeed
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.endpoint_types import EndpointContext
+from oh_my_molik.providers.open_router import OpenRouterProvider
+from oh_my_molik.providers.recovery_policy import RecoveryTiming
 from tests.api.test_delivered_stream_recovery import (
     after_text,
     assert_completed,

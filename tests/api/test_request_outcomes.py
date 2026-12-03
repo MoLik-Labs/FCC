@@ -11,17 +11,17 @@ from fastapi.testclient import TestClient
 from loguru import logger
 from starlette.types import Message, Receive, Scope, Send
 
-from free_claude_code.api.request_ids import RequestCorrelationMiddleware
-from free_claude_code.api.request_outcomes import RequestOutcomeMiddleware
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.request_outcomes import (
+from oh_my_molik.api.request_ids import RequestCorrelationMiddleware
+from oh_my_molik.api.request_outcomes import RequestOutcomeMiddleware
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.request_outcomes import (
     current_request_outcome,
     record_request_route,
 )
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_output import StreamOutput
 from tests.api.support import create_test_app
 from tests.api.test_request_lifetime import _http_scope
 
@@ -124,7 +124,7 @@ def test_one_final_outcome_for_streamed_inference(
         payload["input"] = "private input"
     with (
         patch(
-            "free_claude_code.api.routes.resolve_provider",
+            "oh_my_molik.api.routes.resolve_provider",
             return_value=OutcomeProvider(result),
         ),
         TestClient(create_test_app(Settings())) as client,
@@ -171,7 +171,7 @@ def test_fallback_records_selected_provider_without_logging_failed_attempt(
 
     with (
         patch(
-            "free_claude_code.api.routes.resolve_provider",
+            "oh_my_molik.api.routes.resolve_provider",
             side_effect=resolve_provider_2,
         ),
         TestClient(create_test_app(settings)) as client,
@@ -206,13 +206,11 @@ def test_non_streaming_messages_have_one_outcome(
 ) -> None:
     with (
         patch(
-            "free_claude_code.api.routes.resolve_provider",
+            "oh_my_molik.api.routes.resolve_provider",
             return_value=OutcomeProvider(result),
         ),
         TestClient(create_test_app(Settings())) as client,
-        patch(
-            "free_claude_code.api.request_outcomes.monotonic", side_effect=[10.0, 12.5]
-        ),
+        patch("oh_my_molik.api.request_outcomes.monotonic", side_effect=[10.0, 12.5]),
     ):
         response = client.post(
             "/v1/messages",
@@ -274,7 +272,7 @@ async def test_disconnect_logs_cancellation_after_cleanup(
     async def send(message: Message):
         sent.append(message)
 
-    with patch("free_claude_code.api.routes.resolve_provider", return_value=provider):
+    with patch("oh_my_molik.api.routes.resolve_provider", return_value=provider):
         app = create_test_app(Settings())
         scope = _http_scope(f"/v1/{wire_api}")
         scope["headers"] = [(b"content-type", b"application/json")]
@@ -442,7 +440,7 @@ async def test_successful_named_events_skip_json_decoding(
         pass
 
     with patch(
-        "free_claude_code.core.anthropic.stream_contracts.json.loads", wraps=json.loads
+        "oh_my_molik.core.anthropic.stream_contracts.json.loads", wraps=json.loads
     ) as loads:
         await RequestCorrelationMiddleware(RequestOutcomeMiddleware(app))(
             _http_scope("/v1/responses"), receive, send

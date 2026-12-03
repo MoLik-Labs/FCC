@@ -2,10 +2,10 @@
 
 import pytest
 
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic import MessagesRequest
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import (
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic import MessagesRequest
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import (
     ReasoningControl,
     ReasoningEffort,
     ReasoningPolicy,

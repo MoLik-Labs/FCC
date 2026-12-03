@@ -3,25 +3,27 @@
 # pinned interpreter, bytecode precompiled at build time, uv cache mounts,
 # non-root runtime user and an unauthenticated health endpoint probe.
 
-FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS build
+# The interpreter comes from the official patch-pinned image instead of a
+# managed download: the uv image bundles an older uv whose python manifests
+# predate this patch release.
+FROM ghcr.io/astral-sh/uv:latest AS uv
+FROM python:3.14.10-slim-bookworm AS build
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 # hatch-vcs needs git metadata to compute the version; outside a clone (Render
 # build cache, registry mirrors) this fallback keeps the build deterministic.
 # Override with --build-arg when a different version should be baked in.
-ARG SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE=6.19.38
-ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE=${SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE} \
-    SETUPTOOLS_SCM_PRETEND_VERSION=${SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE} \
+ARG SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK=6.19.38
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK=${SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK} \
+    SETUPTOOLS_SCM_PRETEND_VERSION=${SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK} \
     UV_COMPILE_BYTECODE=1 \
-    UV_PYTHON=3.14.10 \
-    UV_PYTHON_DOWNLOADS=1 \
+    UV_PYTHON=/usr/local/bin/python3.14 \
+    UV_PYTHON_DOWNLOADS=0 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/app/.venv
 
 WORKDIR /app
-
-# The project pins exactly Python 3.14.10; provision it up
-# front so dependency layers stay cacheable regardless of base image patch.
-RUN uv python install 3.14.10
 
 # Dependency-only layer: reinstalling from a locked tree changes nothing here.
 COPY pyproject.toml uv.lock README.md LICENSE ./
@@ -34,7 +36,7 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev && uv cache prune
 
-FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+FROM python:3.14.10-slim-bookworm
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

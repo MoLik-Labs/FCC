@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from free_claude_code.api.response_streams import (
+from oh_my_molik.api.response_streams import (
     ManagedStreamingResponse,
     anthropic_sse_streaming_response,
     openai_responses_sse_streaming_response,
 )
-from free_claude_code.api.stream_delivery import PublicResponseStream
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.stream_output import StreamOutput, completed_output
+from oh_my_molik.api.stream_delivery import PublicResponseStream
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.stream_output import StreamOutput, completed_output
 from tests.api.test_response_streams import _json_error
 
 

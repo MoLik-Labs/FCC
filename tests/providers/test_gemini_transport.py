@@ -9,28 +9,28 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.application.response_collection import collected_frames
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.gemini.replay import decode_bundle
-from free_claude_code.core.gemini.response import GeminiResponseAccumulator
-from free_claude_code.core.history_replay import readable_reasoning
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.anthropic_messages.transport import (
+from oh_my_molik.application.response_collection import collected_frames
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.gemini.replay import decode_bundle
+from oh_my_molik.core.gemini.response import GeminiResponseAccumulator
+from oh_my_molik.core.history_replay import readable_reasoning
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.anthropic_messages.transport import (
     AnthropicMessagesTransport,
 )
-from free_claude_code.providers.google_openai.provider import GoogleChatBehavior
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.providers.google_openai.provider import GoogleChatBehavior
+from oh_my_molik.providers.openai_chat import (
     OpenAIChatProvider,
     OpenAIChatTransport,
 )
-from free_claude_code.providers.openai_responses.transport import (
+from oh_my_molik.providers.openai_responses.transport import (
     OpenAIResponsesTransport,
 )
-from free_claude_code.providers.vertex.client import _PROFILE as GOOGLE_PROFILE
+from oh_my_molik.providers.vertex.client import _PROFILE as GOOGLE_PROFILE
 from tests.providers.support import immediate_admission
 from tests.providers.test_anthropic_messages_transport import (
     Endpoint,

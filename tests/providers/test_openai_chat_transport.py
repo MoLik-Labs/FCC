@@ -9,13 +9,13 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.openai_chat import (
     NO_REASONING,
     OpenAIChatBehavior,
     OpenAIChatProfile,

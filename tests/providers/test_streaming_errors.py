@@ -12,28 +12,28 @@ import openai
 import pytest
 from openai.types.chat import ChatCompletionChunk
 
-from free_claude_code.api.response_streams import (
+from oh_my_molik.api.response_streams import (
     ManagedStreamingResponse,
     _first_chunk_streaming_response,
 )
-from free_claude_code.application.response_collection import collect_response
-from free_claude_code.config.constants import PROVIDER_MAX_ATTEMPTS_DEFAULT
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.application.response_collection import collect_response
+from oh_my_molik.config.constants import PROVIDER_MAX_ATTEMPTS_DEFAULT
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import (
     assert_anthropic_stream_contract,
     parse_sse_text,
 )
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.openai_tool_names import OpenAIToolNameCodec
-from free_claude_code.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
-from free_claude_code.providers.admission import ProviderOperationKind
-from free_claude_code.providers.nvidia_nim import NvidiaNimProvider
-from free_claude_code.providers.openai_chat.stream_output import (
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.openai_tool_names import OpenAIToolNameCodec
+from oh_my_molik.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
+from oh_my_molik.providers.admission import ProviderOperationKind
+from oh_my_molik.providers.nvidia_nim import NvidiaNimProvider
+from oh_my_molik.providers.openai_chat.stream_output import (
     AnthropicChatStreamOutput,
 )
-from free_claude_code.providers.openai_chat.transport import (
+from oh_my_molik.providers.openai_chat.transport import (
     _OpenAIChatStreamRunner,
     _reserved_anthropic_tool_ids,
 )
@@ -274,7 +274,7 @@ async def _collect_stream(
     reasoning: ReasoningPolicy = DEFAULT_REASONING_POLICY,
 ):
     """Collect all SSE events from a stream."""
-    from free_claude_code.application.response_collection import collect_response
+    from oh_my_molik.application.response_collection import collect_response
 
     return list(
         await collect_response(
@@ -1729,7 +1729,7 @@ class TestStreamingExceptionHandling:
                 new_callable=AsyncMock,
                 side_effect=[*primary_streams, continuation],
             ) as create,
-            patch("free_claude_code.providers.admission.trace_event") as attempt_trace,
+            patch("oh_my_molik.providers.admission.trace_event") as attempt_trace,
         ):
             events = await _collect_stream(provider, request)
 

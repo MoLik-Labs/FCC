@@ -1,10 +1,10 @@
 """Gemini delivery evidence drives the existing recovery decisions."""
 
-from free_claude_code.core.continuation_stream import ContinuationStream
-from free_claude_code.core.delivered_response import DeliveredResponse
-from free_claude_code.core.gemini.response import GeminiResponseAccumulator
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_output import CompletedCall
+from oh_my_molik.core.continuation_stream import ContinuationStream
+from oh_my_molik.core.delivered_response import DeliveredResponse
+from oh_my_molik.core.gemini.response import GeminiResponseAccumulator
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_output import CompletedCall
 from tests.wire_payload import array_payload, object_payload
 
 

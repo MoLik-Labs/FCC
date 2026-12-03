@@ -7,22 +7,22 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.constants import DEFAULT_MODEL
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.constants import DEFAULT_MODEL
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import (
     ReasoningControl,
     ReasoningEffort,
     ReasoningPolicy,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.openai_chat import (
     NO_REASONING,
     OpenAIChatProfile,
     OpenAIChatProvider,
@@ -125,7 +125,7 @@ def responses_client():
     provider = FakeProvider(_responses_text_stream("Hello from provider"))
     app = create_test_app(Settings())
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         yield client, provider
@@ -208,7 +208,7 @@ def test_create_response_stream_preserves_output_limit_as_incomplete() -> None:
     provider = FakeProvider(_responses_text_stream("partial output", incomplete=True))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -246,7 +246,7 @@ def test_create_response_startup_rejection_stays_an_ordinary_http_error() -> Non
     app = create_test_app()
 
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -267,7 +267,7 @@ def test_create_response_startup_rejection_stays_an_ordinary_http_error() -> Non
 
 def test_create_response_rejects_unportable_image_as_invalid_request() -> None:
     with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI",
+        "oh_my_molik.providers.openai_chat.client.AsyncOpenAI",
         return_value=MagicMock(),
     ):
         provider = OpenAIChatProvider(
@@ -286,7 +286,7 @@ def test_create_response_rejects_unportable_image_as_invalid_request() -> None:
         )
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -324,8 +324,8 @@ def test_create_response_pre_start_provider_error_returns_openai_error() -> None
     provider = PreStartFailingProvider()
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
-        patch("free_claude_code.api.response_streams.trace_event") as trace,
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.response_streams.trace_event") as trace,
         TestClient(app) as client,
     ):
         response = client.post(
@@ -345,7 +345,7 @@ def test_create_response_pre_start_provider_error_returns_openai_error() -> None
         call.kwargs
         for call in trace.call_args_list
         if call.kwargs.get("event")
-        == "free_claude_code.api.response.terminal_execution_error"
+        == "oh_my_molik.api.response.terminal_execution_error"
     )
     assert terminal_trace["wire_api"] == "responses"
     assert terminal_trace["request_id"] == request_id
@@ -373,7 +373,7 @@ def test_create_response_relays_provider_owned_post_start_failure() -> None:
     )
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -399,7 +399,7 @@ def test_create_response_stream_forwards_quota_prompt() -> None:
     provider = FakeProvider(_responses_text_stream("Provider response"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -483,7 +483,7 @@ def test_create_response_relays_interleaved_reasoning_order() -> None:
     )
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -521,7 +521,7 @@ def test_create_response_relays_function_call() -> None:
     )
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -568,7 +568,7 @@ def test_create_response_preserves_namespace_and_passive_tools() -> None:
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -615,7 +615,7 @@ def test_create_response_preserves_muse_code_request_shape() -> None:
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post("/v1/responses", json=request)
@@ -645,7 +645,7 @@ def test_create_response_preserves_custom_tool_request() -> None:
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -673,7 +673,7 @@ def test_create_response_relays_provider_error_lifecycle() -> None:
     provider = FakeProvider([_created_event(), _terminal_event("failed", error=error)])
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -716,7 +716,7 @@ def test_create_response_preserves_prior_reasoning_and_tool_history() -> None:
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -746,7 +746,7 @@ def test_create_response_preserves_malformed_prior_function_call() -> None:
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -778,7 +778,7 @@ def test_create_response_preserves_and_resolves_reasoning_effort(
     provider = FakeProvider(_responses_text_stream("done"))
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(
@@ -809,7 +809,7 @@ def test_create_response_relays_encrypted_reasoning() -> None:
     )
     app = create_test_app()
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(app) as client,
     ):
         response = client.post(

@@ -6,8 +6,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.api import admin_routes
-from free_claude_code.config.admin.state import ConfigValueState
+from oh_my_molik.api import admin_routes
+from oh_my_molik.config.admin.state import ConfigValueState
 from tests.api.support import create_test_app, runtime_for_app
 from tests.wire_payload import response_object
 

@@ -2,12 +2,12 @@
 
 import asyncio
 
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.providers.anthropic_messages.request_policy import (
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.providers.anthropic_messages.request_policy import (
     MessagesModelCapabilities,
 )
-from free_claude_code.providers.endpoint_types import HttpEndpoint
-from free_claude_code.providers.github_copilot.types import (
+from oh_my_molik.providers.endpoint_types import HttpEndpoint
+from oh_my_molik.providers.github_copilot.types import (
     CopilotEgress,
     CopilotEndpoint,
     CopilotIdentity,

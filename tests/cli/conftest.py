@@ -10,9 +10,9 @@ from urllib.request import Request
 
 import pytest
 
-from free_claude_code.cli import local_http
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.cli import local_http
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.core.json_types import JsonObject
 from tests.wire_payload import decode_object, object_payload
 
 
@@ -103,7 +103,7 @@ class LaunchCapture:
 
 @pytest.fixture
 def launch_capture(monkeypatch: pytest.MonkeyPatch) -> LaunchCapture:
-    from free_claude_code.cli.launchers import common
+    from oh_my_molik.cli.launchers import common
 
     capture = LaunchCapture()
     store = ManagedConfigStore()

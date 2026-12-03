@@ -5,9 +5,9 @@ import random
 
 import pytest
 
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.anthropic.streaming import decoder as decoder_module
-from free_claude_code.core.anthropic.streaming.decoder import AnthropicSSEDecoder
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.anthropic.streaming import decoder as decoder_module
+from oh_my_molik.core.anthropic.streaming.decoder import AnthropicSSEDecoder
 
 
 @pytest.mark.parametrize("newline", ["\r", "\n", "\r\n"])
@@ -78,7 +78,7 @@ def test_fast_path_frames_match_regex_path_on_random_streams(
 
 
 def test_event_name_does_not_treat_unicode_separator_as_a_line_break():
-    from free_claude_code.core.anthropic.stream_contracts import sse_event_name
+    from oh_my_molik.core.anthropic.stream_contracts import sse_event_name
 
     frame = 'data: {"text":"hello\u2028event: error"}\n\n'
     assert sse_event_name(frame) == ""
@@ -97,11 +97,11 @@ def test_event_name_does_not_treat_unicode_separator_as_a_line_break():
     ],
 )
 def test_failure_fast_scan_matches_full_outcome_observer(frame: str) -> None:
-    from free_claude_code.api.request_outcomes import _FAILURE_EVENTS, _observe_event
-    from free_claude_code.core.anthropic.stream_contracts import (
+    from oh_my_molik.api.request_outcomes import _FAILURE_EVENTS, _observe_event
+    from oh_my_molik.core.anthropic.stream_contracts import (
         failure_reason_from_frame,
     )
-    from free_claude_code.core.request_outcomes import (
+    from oh_my_molik.core.request_outcomes import (
         RequestOutcome,
         current_request_outcome,
     )

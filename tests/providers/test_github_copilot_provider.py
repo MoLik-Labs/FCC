@@ -12,48 +12,48 @@ import httpx
 import httpx2
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import (
     assert_anthropic_stream_contract,
     parse_sse_text,
     text_content,
 )
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.history_replay import (
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.history_replay import (
     ReplayOrigin,
     ReplayRecord,
     encode_replay,
 )
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.core.openai_responses import (
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.core.openai_responses import (
     OpenAIResponsesRequest,
 )
-from free_claude_code.core.reasoning import (
+from oh_my_molik.core.reasoning import (
     DEFAULT_REASONING_POLICY,
     ReasoningCapability,
     ReasoningEffort,
     ReasoningPolicy,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import ContinuationSeed
-from free_claude_code.providers.anthropic_messages.request_policy import (
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import ContinuationSeed
+from oh_my_molik.providers.anthropic_messages.request_policy import (
     MessagesModelCapabilities,
 )
-from free_claude_code.providers.anthropic_messages.transport import (
+from oh_my_molik.providers.anthropic_messages.transport import (
     AnthropicMessagesTransport,
 )
-from free_claude_code.providers.endpoint_types import HttpEndpoint
-from free_claude_code.providers.github_copilot.auth import CopilotAuthManager
-from free_claude_code.providers.github_copilot.provider import GitHubCopilotProvider
-from free_claude_code.providers.github_copilot.types import (
+from oh_my_molik.providers.endpoint_types import HttpEndpoint
+from oh_my_molik.providers.github_copilot.auth import CopilotAuthManager
+from oh_my_molik.providers.github_copilot.provider import GitHubCopilotProvider
+from oh_my_molik.providers.github_copilot.types import (
     CopilotEgress,
     CopilotEndpoint,
     CopilotModel,
 )
-from free_claude_code.providers.openai_chat import OpenAIChatTransport
-from free_claude_code.providers.openai_responses.transport import (
+from oh_my_molik.providers.openai_chat import OpenAIChatTransport
+from oh_my_molik.providers.openai_responses.transport import (
     OpenAIResponsesTransport,
 )
 from tests.providers.copilot_support import FakeRuntime, FakeSession

@@ -3,13 +3,13 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from free_claude_code.application.errors import UnknownProviderError
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.config.custom_providers import (
+from oh_my_molik.application.errors import UnknownProviderError
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.config.custom_providers import (
     CustomProviderDefinition,
     encode_custom_providers,
 )
-from free_claude_code.config.settings import Settings
+from oh_my_molik.config.settings import Settings
 
 ID = "custom_" + "a" * 32
 

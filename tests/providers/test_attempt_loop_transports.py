@@ -17,19 +17,19 @@ from tests.wire_payload import object_payload
 if TYPE_CHECKING:
     from loguru import Message
 
-from free_claude_code.config.provider_catalog import GEMINI_DEFAULT_BASE
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_delivery import (
+from oh_my_molik.config.provider_catalog import GEMINI_DEFAULT_BASE
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_delivery import (
     StreamDeliveryState,
     bind_stream_delivery,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.trace import TRACE_PAYLOAD_BINDING
-from free_claude_code.providers.gemini import GeminiProvider
-from free_claude_code.providers.gemini.transport import GeminiTransport
-from free_claude_code.providers.history_negotiation import HistoryModeCache
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.trace import TRACE_PAYLOAD_BINDING
+from oh_my_molik.providers.gemini import GeminiProvider
+from oh_my_molik.providers.gemini.transport import GeminiTransport
+from oh_my_molik.providers.history_negotiation import HistoryModeCache
 from tests.api.test_delivered_stream_recovery import text_events
 from tests.api.test_hidden_stream_retries import delivered
 from tests.providers.support import immediate_admission, make_provider_config

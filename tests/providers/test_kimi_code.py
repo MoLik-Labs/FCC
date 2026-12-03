@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.provider_catalog import KIMI_CODE_DEFAULT_BASE
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.providers.openai_chat import OpenAIChatProvider
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.provider_catalog import KIMI_CODE_DEFAULT_BASE
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.providers.openai_chat import OpenAIChatProvider
 from tests.providers.support import (
     immediate_admission,
     make_provider_config,

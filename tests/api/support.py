@@ -7,21 +7,21 @@ from typing import override
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from free_claude_code.api.app import create_app
-from free_claude_code.api.dependencies import app_services
-from free_claude_code.api.ports import ApiServices
-from free_claude_code.application.code_sessions import CodeApplicationPort
-from free_claude_code.application.connected_accounts import ConnectedAccountPort
-from free_claude_code.application.model_metadata import ProviderModelRefreshResult
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonValue
-from free_claude_code.providers.base import BaseProvider
-from free_claude_code.providers.runtime import ProviderRuntime
-from free_claude_code.runtime.application import ApplicationRuntime, RestartCallback
-from free_claude_code.runtime.configuration import ConfigurationService
-from free_claude_code.runtime.provider_manager import (
+from oh_my_molik.api.app import create_app
+from oh_my_molik.api.dependencies import app_services
+from oh_my_molik.api.ports import ApiServices
+from oh_my_molik.application.code_sessions import CodeApplicationPort
+from oh_my_molik.application.connected_accounts import ConnectedAccountPort
+from oh_my_molik.application.model_metadata import ProviderModelRefreshResult
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonValue
+from oh_my_molik.providers.base import BaseProvider
+from oh_my_molik.providers.runtime import ProviderRuntime
+from oh_my_molik.runtime.application import ApplicationRuntime, RestartCallback
+from oh_my_molik.runtime.configuration import ConfigurationService
+from oh_my_molik.runtime.provider_manager import (
     ProviderRuntimeManager,
     _ProviderGeneration,
 )

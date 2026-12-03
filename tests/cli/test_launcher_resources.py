@@ -6,11 +6,11 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from free_claude_code.cli.launchers import common
-from free_claude_code.config.paths import launcher_temp_dir_path
-from free_claude_code.core.json_types import JsonValue
-from free_claude_code.harnesses import resources
-from free_claude_code.harnesses.resources import LaunchResources
+from oh_my_molik.cli.launchers import common
+from oh_my_molik.config.paths import launcher_temp_dir_path
+from oh_my_molik.core.json_types import JsonValue
+from oh_my_molik.harnesses import resources
+from oh_my_molik.harnesses.resources import LaunchResources
 from tests.cli.conftest import LaunchCapture
 from tests.cli.test_launcher_workflow import launch, launcher
 

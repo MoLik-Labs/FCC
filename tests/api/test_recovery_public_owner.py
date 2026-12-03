@@ -4,17 +4,17 @@ from copy import deepcopy
 
 import pytest
 
-from free_claude_code.application.response_collection import WireProtocol
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.continuation_stream import ContinuationStream
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_delivery import current_stream_delivery
-from free_claude_code.core.stream_output import completed_output
-from free_claude_code.providers.request_correction import (
+from oh_my_molik.application.response_collection import WireProtocol
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.continuation_stream import ContinuationStream
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_delivery import current_stream_delivery
+from oh_my_molik.core.stream_output import completed_output
+from oh_my_molik.providers.request_correction import (
     Correction,
     RequestCorrector,
 )
-from free_claude_code.providers.request_correction.rejection import Rejection
+from oh_my_molik.providers.request_correction.rejection import Rejection
 from tests.api.test_delivered_stream_recovery import public_text, text_events
 from tests.api.test_hidden_stream_retries import delivered
 from tests.api.test_tool_call_buffer import _call, _frames, _response, _start

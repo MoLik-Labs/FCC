@@ -7,13 +7,13 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.provider_catalog import NEBIUS_DEFAULT_BASE
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
-from free_claude_code.providers.model_listing import ModelListResponseError
-from free_claude_code.providers.openai_chat import OpenAIChatProvider
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.provider_catalog import NEBIUS_DEFAULT_BASE
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.providers.model_listing import ModelListResponseError
+from oh_my_molik.providers.openai_chat import OpenAIChatProvider
 from tests.providers.support import (
     REASONING_OFF,
     REASONING_ON,

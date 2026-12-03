@@ -20,44 +20,42 @@ def release(tmp_path: Path):
     repo.mkdir()
     git(repo, "init")
     files = {
-        "pyproject.toml": '[project]\nname="free-claude-code"\ndynamic=["version"]\n[project.scripts]\nfcc-server="free_claude_code.cli:serve"\n[project.gui-scripts]\nfcc-desktop="free_claude_code.desktop:launch"\n',
+        "pyproject.toml": '[project]\nname="oh-my-molik"\ndynamic=["version"]\n[project.scripts]\nfcc-server="oh_my_molik.cli:serve"\n[project.gui-scripts]\nfcc-desktop="oh_my_molik.desktop:launch"\n',
         "README.md": "readme",
         "LICENSE": "license",
         "scripts/update/fcc-update": "#!/bin/sh\n",
         "scripts/update/fcc-update.cmd": "@echo off\n",
         "scripts/build_macos_launcher.py": "# native build\n",
         "scripts/macos/launcher.m": "// launcher\n",
-        "src/free_claude_code/__init__.py": "",
-        "src/free_claude_code/cli.py": "",
-        "src/free_claude_code/desktop.py": "",
-        "src/free_claude_code/assets/icon.png": "icon",
-        "src/free_claude_code/api/admin_static/index.html": "page",
+        "src/oh_my_molik/__init__.py": "",
+        "src/oh_my_molik/cli.py": "",
+        "src/oh_my_molik/desktop.py": "",
+        "src/oh_my_molik/assets/icon.png": "icon",
+        "src/oh_my_molik/api/admin_static/index.html": "page",
     }
     for name, content in files.items():
         write(repo, name, content)
     git(repo, "add", ".")
     # Generated templates are deliberately absent from git ls-files.
     for architecture in ("arm64", "x86_64"):
-        files[f"src/free_claude_code/assets/macos/fcc-desktop-{architecture}"] = (
-            architecture
-        )
-    metadata = "Name: free-claude-code\nVersion: 1.2.3\n"
+        files[f"src/oh_my_molik/assets/macos/fcc-desktop-{architecture}"] = architecture
+    metadata = "Name: oh-my-molik\nVersion: 1.2.3\n"
     wheel = {
         name.removeprefix("src/"): content
         for name, content in files.items()
         if name.startswith("src/")
     }
     for name in ("fcc-update", "fcc-update.cmd"):
-        wheel[f"free_claude_code-1.2.3.data/scripts/{name}"] = files[
+        wheel[f"oh_my_molik-1.2.3.data/scripts/{name}"] = files[
             f"scripts/update/{name}"
         ]
-    wheel["free_claude_code-1.2.3.dist-info/METADATA"] = metadata
-    wheel["free_claude_code-1.2.3.dist-info/entry_points.txt"] = (
-        "[console_scripts]\nfcc-server=free_claude_code.cli:serve\n"
-        "[gui_scripts]\nfcc-desktop=free_claude_code.desktop:launch\n"
+    wheel["oh_my_molik-1.2.3.dist-info/METADATA"] = metadata
+    wheel["oh_my_molik-1.2.3.dist-info/entry_points.txt"] = (
+        "[console_scripts]\nfcc-server=oh_my_molik.cli:serve\n"
+        "[gui_scripts]\nfcc-desktop=oh_my_molik.desktop:launch\n"
     )
-    sdist = {f"free_claude_code-1.2.3/{name}": body for name, body in files.items()}
-    sdist["free_claude_code-1.2.3/PKG-INFO"] = metadata
+    sdist = {f"oh_my_molik-1.2.3/{name}": body for name, body in files.items()}
+    sdist["oh_my_molik-1.2.3/PKG-INFO"] = metadata
     return repo, wheel, sdist
 
 
@@ -66,12 +64,10 @@ def validate(release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Pat
     dist = tmp_path / "built"
     dist.mkdir()
     (dist / ".gitignore").write_text("*")
-    with zipfile.ZipFile(
-        dist / "free_claude_code-1.2.3-py3-none-any.whl", "w"
-    ) as archive:
+    with zipfile.ZipFile(dist / "oh_my_molik-1.2.3-py3-none-any.whl", "w") as archive:
         for name, body in wheel.items():
             archive.writestr(name, body)
-    with tarfile.open(dist / "free_claude_code-1.2.3.tar.gz", "w:gz") as archive:
+    with tarfile.open(dist / "oh_my_molik-1.2.3.tar.gz", "w:gz") as archive:
         for name, body in sdist.items():
             data = body.encode()
             info = tarfile.TarInfo(name)
@@ -128,7 +124,7 @@ def test_missing_wheel_or_sdist_content_fails(
 def test_wrong_version_or_entrypoint_fails(
     release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Path
 ) -> None:
-    release[1]["free_claude_code-1.2.3.dist-info/entry_points.txt"] = (
+    release[1]["oh_my_molik-1.2.3.dist-info/entry_points.txt"] = (
         "[console_scripts]\nfcc-server=wrong:command\n"
     )
     result = validate(release, tmp_path)
@@ -139,8 +135,8 @@ def test_wrong_version_or_entrypoint_fails(
 def test_mismatched_metadata_fails(
     release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Path
 ) -> None:
-    release[2]["free_claude_code-1.2.3/PKG-INFO"] = (
-        "Name: free-claude-code\nVersion: 0.1.0\n"
+    release[2]["oh_my_molik-1.2.3/PKG-INFO"] = (
+        "Name: oh-my-molik\nVersion: 0.1.0\n"
     )
     result = validate(release, tmp_path)
     assert result.returncode != 0
@@ -150,7 +146,7 @@ def test_mismatched_metadata_fails(
 def test_mismatched_native_templates_fail(
     release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Path
 ) -> None:
-    release[1]["free_claude_code/assets/macos/fcc-desktop-arm64"] = "different"
+    release[1]["oh_my_molik/assets/macos/fcc-desktop-arm64"] = "different"
     result = validate(release, tmp_path)
     assert result.returncode != 0
     assert "template" in result.stdout.lower()
@@ -162,7 +158,7 @@ def test_mismatched_native_templates_fail(
 def test_native_sources_required_in_sdist(
     release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Path, name: str
 ) -> None:
-    del release[2][f"free_claude_code-1.2.3/{name}"]
+    del release[2][f"oh_my_molik-1.2.3/{name}"]
     result = validate(release, tmp_path)
     assert result.returncode != 0
     assert "missing" in result.stdout.lower()

@@ -4,14 +4,14 @@ from copy import deepcopy
 
 import pytest
 
-from free_claude_code.core.anthropic import (
+from oh_my_molik.core.anthropic import (
     MessagesRequest,
     NativeTokenCountRequest,
     get_token_count,
 )
-from free_claude_code.core.anthropic.native import NativeMessagesError
-from free_claude_code.core.anthropic.passthrough import NativeMessagesPassthrough
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.core.anthropic.native import NativeMessagesError
+from oh_my_molik.core.anthropic.passthrough import NativeMessagesPassthrough
+from oh_my_molik.core.json_types import JsonObject
 
 
 @pytest.mark.parametrize(

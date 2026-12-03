@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.messaging.models import MessageScope
-from free_claude_code.messaging.trees import MessageState
-from free_claude_code.messaging.workflow import MessagingWorkflow
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.messaging.models import MessageScope
+from oh_my_molik.messaging.trees import MessageState
+from oh_my_molik.messaging.workflow import MessagingWorkflow
 from tests.fixture_types import IncomingMessageFactory
 
 _SCOPE = MessageScope(platform="telegram", chat_id="chat_1")

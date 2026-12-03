@@ -6,11 +6,11 @@ from collections.abc import Callable, Coroutine
 import httpx
 import pytest
 
-from free_claude_code.config.admin.credentials import CredentialSubmission
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.providers import credential_validation as validation
+from oh_my_molik.config.admin.credentials import CredentialSubmission
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.providers import credential_validation as validation
 
 # Minimal published response shapes, independent of the implementation registry.
 CASES: list[tuple[str, str, JsonValue, int | None]] = [

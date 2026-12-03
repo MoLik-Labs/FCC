@@ -12,7 +12,7 @@ import httpx2
 import pytest
 import uvicorn
 
-from free_claude_code.config.settings import Settings
+from oh_my_molik.config.settings import Settings
 from tests.api.support import create_test_app
 from tests.providers.test_custom_provider import definition, provider
 from tests.wire_payload import decode_object, object_array, string_payload

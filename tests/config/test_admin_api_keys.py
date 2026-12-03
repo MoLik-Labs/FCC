@@ -5,11 +5,11 @@ import json
 import pytest
 from pydantic import SecretStr
 
-from free_claude_code.config.admin.custom_providers import CustomProviderMutation
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.runtime.configuration import ConfigurationService
+from oh_my_molik.config.admin.custom_providers import CustomProviderMutation
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.runtime.configuration import ConfigurationService
 from tests.assertions import require_present
 from tests.wire_payload import (
     array_payload,

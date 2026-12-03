@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from free_claude_code.application.model_catalog import CatalogModel
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.harnesses.dsh_config import build_dsh_launch_config
+from oh_my_molik.application.model_catalog import CatalogModel
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.harnesses.dsh_config import build_dsh_launch_config
 from tests.wire_payload import object_payload
 
 

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from free_claude_code.cli import macos_app
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.cli import macos_app
+from oh_my_molik.core.json_types import JsonObject
 
 
 @pytest.fixture

@@ -7,15 +7,15 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
-from free_claude_code.config.provider_catalog import FEATHERLESS_DEFAULT_BASE
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.providers.model_listing import ModelListResponseError
-from free_claude_code.providers.openai_chat import OpenAIChatProvider
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
+from oh_my_molik.config.provider_catalog import FEATHERLESS_DEFAULT_BASE
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.providers.model_listing import ModelListResponseError
+from oh_my_molik.providers.openai_chat import OpenAIChatProvider
 from tests.mock_calls import keyword_arguments
 from tests.providers.support import (
     REASONING_OFF,
@@ -276,7 +276,7 @@ async def test_catalog_fetches_all_pages_filters_strictly_and_deduplicates_overl
     )
     monkeypatch.setattr(featherless_provider._client, "get", mock_get)
 
-    with patch("free_claude_code.providers.admission.trace_event") as trace:
+    with patch("oh_my_molik.providers.admission.trace_event") as trace:
         model_infos = await featherless_provider.list_model_infos()
 
     assert model_infos == frozenset(

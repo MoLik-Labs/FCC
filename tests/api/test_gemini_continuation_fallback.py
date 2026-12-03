@@ -9,10 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.settings import Settings
-from free_claude_code.providers.gemini import GeminiProvider
-from free_claude_code.providers.open_router import OpenRouterProvider
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.providers.gemini import GeminiProvider
+from oh_my_molik.providers.open_router import OpenRouterProvider
 from tests.api.support import create_test_app
 from tests.api.test_delivered_stream_recovery import text_events
 from tests.api.test_four_protocol_matrix import response_value
@@ -56,7 +56,7 @@ def test_fallback_into_gemini_and_followup(
         max_retries=0,
     )
     with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI", return_value=sdk
+        "oh_my_molik.providers.openai_chat.client.AsyncOpenAI", return_value=sdk
     ):
         chat = OpenRouterProvider(
             make_provider_config(api_key="test", base_url="https://chat.invalid/v1"),

@@ -10,21 +10,21 @@ import openai
 import pytest
 from openai.types.chat import ChatCompletionChunk
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import (
     parse_sse_text,
     text_content,
     thinking_content,
 )
-from free_claude_code.core.failures import FailureKind
-from free_claude_code.core.json_types import JsonValue
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.providers.failure_reporting import finalize_provider_failure
-from free_claude_code.providers.open_router import OpenRouterProvider
-from free_claude_code.providers.openai_chat import OpenAIChatProvider
+from oh_my_molik.core.failures import FailureKind
+from oh_my_molik.core.json_types import JsonValue
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.providers.failure_reporting import finalize_provider_failure
+from oh_my_molik.providers.open_router import OpenRouterProvider
+from oh_my_molik.providers.openai_chat import OpenAIChatProvider
 from tests.providers.request_factory import make_messages_request
 from tests.providers.support import (
     REASONING_OFF,

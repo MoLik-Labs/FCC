@@ -10,15 +10,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from free_claude_code.application.connected_accounts import (
+from oh_my_molik.application.connected_accounts import (
     ConnectedAccountLoginMode,
     ConnectedAccountState,
 )
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.providers.github_copilot.auth import CopilotAuthManager
-from free_claude_code.providers.github_copilot.login import DeviceChallenge
-from free_claude_code.providers.github_copilot.types import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.providers.github_copilot.auth import CopilotAuthManager
+from oh_my_molik.providers.github_copilot.login import DeviceChallenge
+from oh_my_molik.providers.github_copilot.types import (
     CopilotIdentity,
     CopilotUnavailable,
 )

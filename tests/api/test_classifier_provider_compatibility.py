@@ -11,24 +11,24 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from openai import APIError, AsyncOpenAI, BadRequestError
 from openai.types.chat import ChatCompletionChunk
 
-from free_claude_code.api.handlers import MessagesHandler
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
-from free_claude_code.config.reasoning import (
+from oh_my_molik.api.handlers import MessagesHandler
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
+from oh_my_molik.config.reasoning import (
     FALLBACK_REASONING_PREFERENCES,
     ReasoningPreference,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import (
     parse_sse_text,
     text_content,
     thinking_content,
 )
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.reasoning import ReasoningCapability
-from free_claude_code.providers.gemini import GeminiProvider
-from free_claude_code.providers.open_router import OpenRouterProvider
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.reasoning import ReasoningCapability
+from oh_my_molik.providers.gemini import GeminiProvider
+from oh_my_molik.providers.open_router import OpenRouterProvider
 from tests.api.model_fallback_support import (
     ControlledFallbackProvider,
     execution_failure,
@@ -244,7 +244,7 @@ async def test_openrouter_numeric_sse_rejection_uses_classifier_correction(
         )
 
     with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI",
+        "oh_my_molik.providers.openai_chat.client.AsyncOpenAI",
         return_value=AsyncOpenAI(
             api_key="test",
             base_url="https://provider.invalid/v1",

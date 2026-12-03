@@ -27,7 +27,7 @@ def cmd_fcc_version() -> list[str]:
         (
             "import sys; "
             "sys.argv = ['fcc-server', '--version']; "
-            "from free_claude_code.cli.entrypoints import serve; serve()"
+            "from oh_my_molik.cli.entrypoints import serve; serve()"
         ),
     ]
 

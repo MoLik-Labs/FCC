@@ -8,22 +8,22 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from free_claude_code.api.app import create_app
-from free_claude_code.api.ports import ApiServices
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.readiness import InitializationWait
-from free_claude_code.config.api_keys import normalize_api_keys
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.async_tasks import run_sync_owned
-from free_claude_code.providers.admission_registry import ProviderAdmissionRegistry
-from free_claude_code.providers.base import BaseProvider
-from free_claude_code.providers.runtime.runtime import ProviderRuntime
-from free_claude_code.runtime.application import ApplicationRuntime
-from free_claude_code.runtime.codex_catalog import CodexModelCatalogPublisher
-from free_claude_code.runtime.configuration import ConfigurationService
-from free_claude_code.runtime.provider_manager import ProviderRuntimeManager
+from oh_my_molik.api.app import create_app
+from oh_my_molik.api.ports import ApiServices
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.readiness import InitializationWait
+from oh_my_molik.config.api_keys import normalize_api_keys
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.async_tasks import run_sync_owned
+from oh_my_molik.providers.admission_registry import ProviderAdmissionRegistry
+from oh_my_molik.providers.base import BaseProvider
+from oh_my_molik.providers.runtime.runtime import ProviderRuntime
+from oh_my_molik.runtime.application import ApplicationRuntime
+from oh_my_molik.runtime.codex_catalog import CodexModelCatalogPublisher
+from oh_my_molik.runtime.configuration import ConfigurationService
+from oh_my_molik.runtime.provider_manager import ProviderRuntimeManager
 from tests.runtime.catalog_support import finish_discovery
 from tests.web_tools_support import StubWebToolsClient
 
@@ -251,7 +251,7 @@ async def test_recovery_wait_uses_remaining_budget_without_orphaning_waiter(
     )
     wait = InitializationWait(1 if cancel else 0.01)
     monkeypatch.setattr(
-        "free_claude_code.runtime.provider_manager.InitializationWait", lambda: wait
+        "oh_my_molik.runtime.provider_manager.InitializationWait", lambda: wait
     )
     lease = await manager.acquire()
     waiting = None
@@ -522,7 +522,7 @@ async def test_catalog_waiter_exit_preserves_shared_discovery(
     )
     wait = InitializationWait(1 if cancel else 0.01)
     monkeypatch.setattr(
-        "free_claude_code.runtime.provider_manager.InitializationWait", lambda: wait
+        "oh_my_molik.runtime.provider_manager.InitializationWait", lambda: wait
     )
     waiting = asyncio.create_task(manager.wait_for_model_catalog("nvidia_nim/one"))
     try:
@@ -535,7 +535,7 @@ async def test_catalog_waiter_exit_preserves_shared_discovery(
             with pytest.raises(ApplicationUnavailableError, match="still starting"):
                 await waiting
         monkeypatch.setattr(
-            "free_claude_code.runtime.provider_manager.InitializationWait",
+            "oh_my_molik.runtime.provider_manager.InitializationWait",
             InitializationWait,
         )
         release.set()

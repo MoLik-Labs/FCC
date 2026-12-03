@@ -7,13 +7,13 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.application.execution import ProviderExecutor
-from free_claude_code.application.routing import (
+from oh_my_molik.application.execution import ProviderExecutor
+from oh_my_molik.application.routing import (
     RoutedMessagesRequest,
     RoutedResponsesRequest,
 )
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.providers.openai_chat import (
     NO_REASONING,
     OpenAIChatProfile,
     OpenAIChatProvider,

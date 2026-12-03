@@ -8,20 +8,20 @@ from typing import Any
 import httpx
 import pytest
 
-from free_claude_code.application.response_collection import collected_frames
-from free_claude_code.config.provider_catalog import GEMINI_DEFAULT_BASE
-from free_claude_code.core.anthropic import aggregate_anthropic_sse_to_message
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.chat_completions.request import ChatRequest
-from free_claude_code.core.chat_completions.response import ChatResponseAccumulator
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.gemini.response import GeminiResponseAccumulator
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.gemini import GeminiProvider
+from oh_my_molik.application.response_collection import collected_frames
+from oh_my_molik.config.provider_catalog import GEMINI_DEFAULT_BASE
+from oh_my_molik.core.anthropic import aggregate_anthropic_sse_to_message
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.chat_completions.request import ChatRequest
+from oh_my_molik.core.chat_completions.response import ChatResponseAccumulator
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.gemini.response import GeminiResponseAccumulator
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.gemini import GeminiProvider
 from tests.providers.support import (
     immediate_admission,
     make_provider_config,
@@ -421,7 +421,7 @@ async def test_explicit_off_hides_native_thoughts_but_keeps_signed_replay(
 
 @pytest.mark.asyncio
 async def test_explicit_off_rejection_does_not_relax_caller_control() -> None:
-    from free_claude_code.core.failures import ExecutionFailure
+    from oh_my_molik.core.failures import ExecutionFailure
 
     bodies = []
 
@@ -608,7 +608,7 @@ async def test_native_empty_signed_part_does_not_emit_empty_text_block() -> None
 async def test_native_inband_error_preserves_retry_semantics_without_history_probes(
     code: int,
 ) -> None:
-    from free_claude_code.core.failures import ExecutionFailure
+    from oh_my_molik.core.failures import ExecutionFailure
 
     bodies = []
 

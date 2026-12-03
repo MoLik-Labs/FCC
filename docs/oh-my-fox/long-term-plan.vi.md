@@ -274,7 +274,7 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   khi public. Rebrand user-facing: wordmark OMM, FastAPI title
   "Oh My Molik Gateway", `--version` in `oh-my-molik`, `owned_by`,
   User-Agent, thông báo messaging — chuỗi `fcc-*` giữ nguyên làm lớp
-  tích hợp FCC. Đổi tên package Python (free_claude_code → oh_my_molik)
+  tích hợp FCC. Đổi tên package Python (oh_my_molik → oh_my_molik)
   còn mở, cần uv.lock regen + quét docs.
 
 ### P5 — Chạy test/lệnh và cô lập

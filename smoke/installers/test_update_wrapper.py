@@ -14,7 +14,7 @@ SCRIPTS = ("fcc-update", "fcc-update.cmd")
 
 
 def fixture_wheel(area: Path) -> Path:
-    dist = "free_claude_code-1.0.0"
+    dist = "oh_my_molik-1.0.0"
     wheel = area / f"{dist}-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         archive.writestr(
@@ -28,7 +28,7 @@ def fixture_wheel(area: Path) -> Path:
         for name in SCRIPTS:
             source = (ROOT / "scripts/update" / name).read_bytes()
             archive.writestr(f"{dist}.data/scripts/{name}", source)
-        archive.writestr("free_claude_code/__init__.py", "")
+        archive.writestr("oh_my_molik/__init__.py", "")
         archive.writestr(
             f"{dist}.dist-info/RECORD",
             "".join(f"{name},,\n" for name in archive.namelist())

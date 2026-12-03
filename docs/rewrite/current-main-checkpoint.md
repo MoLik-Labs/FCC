@@ -35,7 +35,7 @@ below used that environment on Linux.
   `src tests e2e` passed. The current identity generator and the packet
   benchmark also pass Pyrefly. Repository-wide Pyrefly originally failed with
   330 diagnostics, all located in 18 `bench_local` scripts. Many scripts import
-  APIs removed from current Python (e.g. `free_claude_code.api.tool_call_buffer`),
+  APIs removed from current Python (e.g. `oh_my_molik.api.tool_call_buffer`),
   so they cannot run or be regenerated safely; fixing them means migrating
   historical generators, not annotating dead code. `pyproject.toml` now sets
   `project-excludes = ["bench_local"]` with that rationale documented, so the

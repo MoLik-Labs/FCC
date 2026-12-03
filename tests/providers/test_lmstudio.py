@@ -13,28 +13,28 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.execution import ProviderExecutor
-from free_claude_code.application.routing import ProviderModelTarget
-from free_claude_code.config.provider_catalog import LMSTUDIO_DEFAULT_BASE
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.async_iterators import AsyncCloseable
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.openai_responses import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.execution import ProviderExecutor
+from oh_my_molik.application.routing import ProviderModelTarget
+from oh_my_molik.config.provider_catalog import LMSTUDIO_DEFAULT_BASE
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.async_iterators import AsyncCloseable
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.openai_responses import (
     OpenAIResponsesRequest,
 )
-from free_claude_code.core.reasoning import (
+from oh_my_molik.core.reasoning import (
     DEFAULT_REASONING_POLICY,
     ReasoningEffort,
     ReasoningPolicy,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import ContinuationSeed
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.base import ProviderConfig
-from free_claude_code.providers.lmstudio import LMStudioProvider
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import ContinuationSeed
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.base import ProviderConfig
+from oh_my_molik.providers.lmstudio import LMStudioProvider
 from tests.application.test_execution import (
     FakeProvider,
     ResponsesFakeProvider,
@@ -101,7 +101,7 @@ async def provider_with_http(
         http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
     )
     with patch(
-        "free_claude_code.providers.openai_chat.provider.create_chat_client",
+        "oh_my_molik.providers.openai_chat.provider.create_chat_client",
         return_value=client,
     ):
         provider = LMStudioProvider(
@@ -220,9 +220,7 @@ def completion_response():
 
 def test_init(lmstudio_config: ProviderConfig) -> None:
     """Test provider initialization."""
-    with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI"
-    ) as mock_openai:
+    with patch("oh_my_molik.providers.openai_chat.client.AsyncOpenAI") as mock_openai:
         provider = LMStudioProvider(lmstudio_config, admission=immediate_admission())
         assert provider._api_key == "lm-studio"
         assert provider._base_url == LMSTUDIO_DEFAULT_BASE
@@ -845,7 +843,7 @@ async def test_context_cache_expires_from_lookup_completion(
         return metadata_response(4096 * calls)
 
     monkeypatch.setattr(
-        "free_claude_code.providers.lmstudio.client.time",
+        "oh_my_molik.providers.lmstudio.client.time",
         SimpleNamespace(monotonic=lambda: now),
     )
     async with provider_with_http(handler) as provider:

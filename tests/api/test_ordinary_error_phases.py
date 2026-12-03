@@ -7,16 +7,16 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.api.dependencies import app_services
-from free_claude_code.application.errors import (
+from oh_my_molik.api.dependencies import app_services
+from oh_my_molik.application.errors import (
     ApplicationError,
     ApplicationUnavailableError,
     InvalidRequestError,
     UnknownProviderError,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.providers.open_router import OpenRouterProvider
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.providers.open_router import OpenRouterProvider
 from tests.api.support import create_test_app
 from tests.providers.support import immediate_admission, make_provider_config
 
@@ -72,7 +72,7 @@ def test_conversion_error_returns_http_400_without_generation(mode: str) -> None
         path = "/v1/messages"
     sdk = MagicMock()
     with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI", return_value=sdk
+        "oh_my_molik.providers.openai_chat.client.AsyncOpenAI", return_value=sdk
     ):
         provider = OpenRouterProvider(
             make_provider_config(
@@ -81,7 +81,7 @@ def test_conversion_error_returns_http_400_without_generation(mode: str) -> None
             admission=immediate_admission(),
         )
     with (
-        patch("free_claude_code.api.routes.resolve_provider", return_value=provider),
+        patch("oh_my_molik.api.routes.resolve_provider", return_value=provider),
         TestClient(create_test_app(_settings())) as client,
     ):
         response = client.post(path, json=payload)
@@ -215,7 +215,7 @@ def test_unknown_provider_is_protocol_specific_400_without_terminal_header(
 
     with (
         patch(
-            "free_claude_code.api.routes.resolve_provider",
+            "oh_my_molik.api.routes.resolve_provider",
             side_effect=UnknownProviderError(message),
         ),
         TestClient(app) as client,
@@ -253,7 +253,7 @@ def test_startup_rejection_is_protocol_specific_400_without_terminal_header(
 
     with (
         patch(
-            "free_claude_code.api.routes.resolve_provider",
+            "oh_my_molik.api.routes.resolve_provider",
             return_value=provider,
         ),
         TestClient(app) as client,

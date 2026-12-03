@@ -17,18 +17,17 @@ import openai
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from generate_golden_phase4a import (
-    describe,
-    http_status_error,
-    openai_status_error,
-)
-
 from free_claude_code.providers import admission
 from free_claude_code.providers.admission import (
     ProviderAdmissionController,
     ProviderCorrectionAction,
     ProviderOperationKind,
     ProviderRecoveryExhausted,
+)
+from generate_golden_phase4a import (
+    describe,
+    http_status_error,
+    openai_status_error,
 )
 
 OUTPUT = Path("gocore/testdata/golden_attempt4c3c.json")

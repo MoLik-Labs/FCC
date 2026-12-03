@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from free_claude_code.messaging.models import IncomingMessage, MessageScope
-from free_claude_code.messaging.trees import (
+from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+from oh_my_molik.messaging.trees import (
     ConversationSnapshot,
     MessageState,
     NodeClaim,
@@ -14,8 +14,8 @@ from free_claude_code.messaging.trees import (
     TreeQueueManager,
     TreeSnapshot,
 )
-from free_claude_code.messaging.trees.node import MessageNode
-from free_claude_code.messaging.trees.snapshot import node_to_snapshot
+from oh_my_molik.messaging.trees.node import MessageNode
+from oh_my_molik.messaging.trees.snapshot import node_to_snapshot
 
 TELEGRAM_CHAT = MessageScope(platform="telegram", chat_id="chat")
 ROOT_IDENTITY = TreeIdentity(scope=TELEGRAM_CHAT, root_id="root")

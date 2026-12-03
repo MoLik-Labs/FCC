@@ -4,11 +4,11 @@ import pytest
 from fastapi.applications import FastAPI
 from fastapi.testclient import TestClient
 
-from free_claude_code.api.dependencies import app_services
-from free_claude_code.api.ports import ApiServices
-from free_claude_code.application.ports import StopResult
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.api.dependencies import app_services
+from oh_my_molik.api.ports import ApiServices
+from oh_my_molik.application.ports import StopResult
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject
 from tests.api.support import create_test_app
 from tests.web_tools_support import StubWebToolsClient
 from tests.wire_payload import object_payload, response_object, string_payload
@@ -60,7 +60,7 @@ def test_count_tokens_endpoint(client: TestClient) -> None:
         "messages": [{"role": "user", "content": "hello"}],
     }
 
-    with patch("free_claude_code.api.routes.get_token_count", return_value=5):
+    with patch("oh_my_molik.api.routes.get_token_count", return_value=5):
         response = client.post("/v1/messages/count_tokens", json=payload)
 
     assert response.status_code == 200
@@ -85,8 +85,8 @@ def test_count_tokens_retired_model_uses_replacement(
         Settings(MODEL="groq/default", MODEL_OPUS="deepseek/opus")
     )
     with (
-        patch("free_claude_code.api.routes.get_token_count", return_value=5),
-        patch("free_claude_code.api.handlers.token_count.trace_event") as trace,
+        patch("oh_my_molik.api.routes.get_token_count", return_value=5),
+        patch("oh_my_molik.api.handlers.token_count.trace_event") as trace,
     ):
         response = TestClient(test_app).post(
             "/v1/messages/count_tokens",
@@ -114,7 +114,7 @@ def test_count_tokens_error_returns_500(client: TestClient) -> None:
     }
 
     with patch(
-        "free_claude_code.api.routes.get_token_count",
+        "oh_my_molik.api.routes.get_token_count",
         side_effect=RuntimeError("token error"),
     ):
         response = client.post("/v1/messages/count_tokens", json=payload)

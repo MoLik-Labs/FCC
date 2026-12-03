@@ -1,18 +1,18 @@
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from free_claude_code.core.anthropic.conversion import (
+from oh_my_molik.core.anthropic.conversion import (
     OpenAIConversionError,
     build_base_request_body,
 )
-from free_claude_code.core.anthropic.models import (
+from oh_my_molik.core.anthropic.models import (
     ContentBlockDocument,
     ContentBlockWebFetchToolResult,
     Message,
     MessagesRequest,
     TokenCountRequest,
 )
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.core.json_types import JsonObject
 from tests.wire_payload import object_payload
 
 

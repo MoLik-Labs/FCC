@@ -9,14 +9,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.application.response_collection import WireProtocol
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.passthrough import NativeMessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import SSEEvent, parse_sse_text
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.providers.deepseek import DeepSeekProvider
-from free_claude_code.providers.recovery_errors import RetryableProviderProtocolError
-from free_claude_code.providers.request_correction import RequestCorrector
+from oh_my_molik.application.response_collection import WireProtocol
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.passthrough import NativeMessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import SSEEvent, parse_sse_text
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.providers.deepseek import DeepSeekProvider
+from oh_my_molik.providers.recovery_errors import RetryableProviderProtocolError
+from oh_my_molik.providers.request_correction import RequestCorrector
 from tests.api.support import create_test_app, provider_manager_for_app
 from tests.api.test_hidden_stream_retries import delivered, partial_tool
 from tests.api.test_tool_call_buffer import _response
@@ -563,7 +563,7 @@ async def test_retention_limit_does_not_truncate_healthy_output(
     monkeypatch: pytest.MonkeyPatch, wire: WireProtocol, complete: bool
 ) -> None:
     monkeypatch.setattr(
-        "free_claude_code.core.delivered_response.RECOVERY_RETENTION_BYTES", 100
+        "oh_my_molik.core.delivered_response.RECOVERY_RETENTION_BYTES", 100
     )
     async with _harness(
         "chat", lambda _: (200, text_events("chat", "x" * 1000, complete=complete))
@@ -871,7 +871,7 @@ async def test_retention_limit_during_continuation_keeps_final_output_consistent
     monkeypatch: pytest.MonkeyPatch, wire: WireProtocol, echo: bool
 ) -> None:
     monkeypatch.setattr(
-        "free_claude_code.core.delivered_response.RECOVERY_RETENTION_BYTES", 1200
+        "oh_my_molik.core.delivered_response.RECOVERY_RETENTION_BYTES", 1200
     )
     async with _harness(
         "responses",
