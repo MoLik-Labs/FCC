@@ -90,6 +90,22 @@ Forest, Catppuccin Mocha, Nord, Dracula, Ocean, Dusk or Dawn. The
 selection is stored in this browser when storage is available, not
 on the server or in the separate Molik CLI.
 
+## Deploy to Render.
+
+Run the gateway on [Render](https://render.com) without installing
+anything local. Three equivalent one-click paths: click the deploy
+button in the [README](https://github.com/MoLik-Labs/OMM#deploy-to-render),
+fork the repository and create a Blueprint in Render, or paste the
+public repository URL into Render. `render.yaml` carries the whole
+configuration — Docker runtime, health check at `/admin/api/status`,
+auto-deploy from `main`. A published container image is also available
+at `ghcr.io/molik-labs/omm`.
+
+A public Render URL exposes Admin and Code session endpoints without a
+separate authentication boundary. Protect the service behind Render's
+access controls or your own gateway before adding sensitive provider
+keys.
+
 <a id="first-request"></a>
 
 ## Make your first request.

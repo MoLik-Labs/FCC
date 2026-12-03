@@ -87,6 +87,21 @@ Catppuccin Mocha, Nord, Dracula, Ocean, Dusk hoặc Dawn. Lựa chọn
 được lưu trong trình duyệt khi có thể, không thay đổi cấu hình
 server hay CLI Molik riêng.
 
+## Triển khai lên Render.
+
+Chạy gateway trên [Render](https://render.com) mà không cần cài đặt gì
+cục bộ. Ba đường một click tương đương: bấm nút deploy trong
+[README](https://github.com/MoLik-Labs/OMM#deploy-to-render), fork
+repository rồi tạo Blueprint trong Render, hoặc dán URL repository
+công khai vào Render. `render.yaml` mang toàn bộ cấu hình — runtime
+Docker, health check tại `/admin/api/status`, auto-deploy từ nhánh
+`main`. Ảnh container đã xuất bản cũng có tại
+`ghcr.io/molik-labs/omm`.
+
+URL Render công khai sẽ để lộ endpoint Admin và Code session mà không
+có ranh giới xác thực riêng. Hãy bảo vệ service bằng điều khiển truy
+cập của Render hoặc gateway của bạn trước khi thêm API key nhạy cảm.
+
 <a id="first-request"></a>
 
 ## Gửi yêu cầu đầu tiên.
