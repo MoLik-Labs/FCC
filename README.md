@@ -141,9 +141,12 @@ published to [GitHub Releases](https://github.com/MoLik-Labs/OMM/releases):
   `uv tool install <wheel-url>` or `pip install <wheel-url>` (Python 3.14.10),
   including the macOS `fcc-desktop-*` launcher binaries.
 - **`oh-my-molik` CLI (native):** `tar.gz` archives for
-  `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl` (static) and
-  `aarch64-unknown-linux-gnu`, `tar.gz` for `aarch64-apple-darwin` and
-  `x86_64-apple-darwin`, and a `zip` for `x86_64-pc-windows-msvc`.
+  `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl` (static),
+  `aarch64-unknown-linux-gnu` and `aarch64-unknown-linux-musl` (static),
+  `tar.gz` for `aarch64-apple-darwin` and `x86_64-apple-darwin`, and `zip`
+  archives for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`.
+- **Container image:** `ghcr.io/molik-labs/omm` with `v<version>`, `latest`
+  and `sha-<commit>` tags — the same image the Render blueprint builds.
 - **`SHA256SUMS.txt`:** checksums for every asset — verify before running.
 
 Automation keeps the repo clean: a tag is replaced in place when rebuilt,
