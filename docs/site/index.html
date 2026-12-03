@@ -41,7 +41,7 @@
       <div class="top-actions">
         <a href="vi.html" lang="vi" aria-label="VI — read the Vietnamese guide"
           >VI</a
-        ><a href="https://github.com/MoLik-Labs/FCC"
+        ><a href="https://github.com/MoLik-Labs/OMM"
           >GitHub <span aria-hidden="true">↗</span></a
         ><a class="header-button" href="#quickstart"
           >Get started <span aria-hidden="true">↗</span></a
@@ -194,9 +194,9 @@
             </div>
             <div class="notice">
               <strong>This installs the fork from source.</strong> The commands
-              use the current development branch of MoLik-Labs/FCC, not the
-              upstream release. The Go port is experimental; Python remains the
-              runtime.
+              use the <code>main</code> branch of MoLik-Labs/OMM — the same
+              branch releases, CI and the Render blueprint build from. The Go
+              port is experimental; Python remains the runtime.
             </div>
             <div class="steps">
               <article class="step">
@@ -212,7 +212,7 @@
                   </p>
                   <pre
                     tabindex="0"
-                  ><code>git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+                  ><code>git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked</code></pre>
                   <p>
@@ -378,7 +378,7 @@ uv run fcc-codex</code></pre>
             </p>
             <a
               class="text-link"
-              href="https://github.com/MoLik-Labs/FCC/blob/main/README.md#choose-a-provider"
+              href="https://github.com/MoLik-Labs/OMM/blob/main/README.md#choose-a-provider"
               >Explore the full provider catalog and settings
               <span aria-hidden="true">↗</span></a
             >
@@ -473,7 +473,7 @@ uv run fcc-codex</code></pre>
               disconnecting. JetBrains ACP has additional agent setup
               requirements. Consult the
               <a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/README.md#integrations"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/README.md#integrations"
                 >integration-specific instructions</a
               >.
             </p>
@@ -536,7 +536,7 @@ uv run fcc-codex</code></pre>
             </p>
             <a
               class="text-link"
-              href="https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-the-api-directly"
+              href="https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-the-api-directly"
               >See request examples for all four APIs
               <span aria-hidden="true">↗</span></a
             >
@@ -580,7 +580,7 @@ uv run fcc-codex</code></pre>
               conversation chain. Voice notes support NVIDIA NIM or optional
               local Whisper; see the
               <a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-from-your-phone"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-from-your-phone"
                 >full setup</a
               >.
             </p>
@@ -745,7 +745,7 @@ uv run fcc-codex</code></pre>
             </p>
             <a
               class="text-link"
-              href="https://github.com/MoLik-Labs/FCC/blob/main/README.md#manage-your-installation"
+              href="https://github.com/MoLik-Labs/OMM/blob/main/README.md#manage-your-installation"
               >View platform-specific maintenance instructions
               <span aria-hidden="true">↗</span></a
             >
@@ -813,7 +813,7 @@ uv run fcc-codex</code></pre>
             </p>
             <pre
               tabindex="0"
-            ><code>git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+            ><code>git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked
 uv run fcc-server</code></pre>
@@ -822,23 +822,23 @@ uv run fcc-server</code></pre>
               <code>.\scripts\ci.ps1</code> on Windows. Individual checks
               include Ruff, Pyrefly and pytest. Review
               <a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md"
                 >CONTRIBUTING.md</a
               >
               before opening a pull request. Repository-wide type checks and
               some historical benchmark generators have known failures on the
-              development branch; see the checkpoints rather than assuming all
-              gates pass.
+              <code>main</code> branch; see the checkpoints rather than
+              assuming all gates pass.
             </p>
             <p>
               For Go parity work, read
               <a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/gocore/README.md"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/gocore/README.md"
                 >gocore/README.md</a
               >
               and the
               <a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/docs/rewrite/00-master-plan.md"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/docs/rewrite/00-master-plan.md"
                 >rewrite plan</a
               >. Fixture success alone does not establish current-provider or
               full-service parity.
@@ -856,7 +856,7 @@ uv run fcc-server</code></pre>
                   MCP stdio server. Neither is a complete coding agent.
                 </p>
                 <a
-                  href="https://github.com/MoLik-Labs/FCC/blob/main/ohmymolik/README.md"
+                  href="https://github.com/MoLik-Labs/OMM/blob/main/ohmymolik/README.md"
                   >Explore the project →</a
                 >
                 <br /><a href="molik.html">View theme collection →</a> <br /><a
@@ -901,7 +901,7 @@ python3 -m http.server 8000 --directory site-build</code></pre>
               </p>
             </div>
             <div class="resource-links">
-              <a href="https://github.com/MoLik-Labs/FCC/blob/main/README.md"
+              <a href="https://github.com/MoLik-Labs/OMM/blob/main/README.md"
                 ><span
                   ><b>Full project README</b
                   ><small
@@ -909,7 +909,7 @@ python3 -m http.server 8000 --directory site-build</code></pre>
                   ></span
                 ><span>↗</span></a
               ><a
-                href="https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md"
+                href="https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md"
                 ><span
                   ><b>Contributing</b
                   ><small>Development standards and quality checks</small></span
@@ -921,7 +921,7 @@ python3 -m http.server 8000 --directory site-build</code></pre>
                     >For the upstream project and its releases</small
                   ></span
                 ><span>↗</span></a
-              ><a href="https://github.com/MoLik-Labs/FCC/blob/main/LICENSE"
+              ><a href="https://github.com/MoLik-Labs/OMM/blob/main/LICENSE"
                 ><span
                   ><b>License</b><small>GNU AGPL version 3 only</small></span
                 ><span>↗</span></a

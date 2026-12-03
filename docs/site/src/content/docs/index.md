@@ -24,9 +24,9 @@ Start locally, configure one provider and verify that the model
 is reachable.
 
 **This installs the fork from source.** The commands
-use the current development branch of MoLik-Labs/FCC, not the
-upstream release. The Go port is experimental; Python remains the
-runtime.
+use the `main` branch of MoLik-Labs/OMM — the same branch releases, CI
+and the Render blueprint build from. The Go port is experimental;
+Python remains the runtime.
 
 ### Get the fork
 
@@ -34,7 +34,7 @@ Install [Git](https://git-scm.com/downloads) and
 [uv](https://docs.astral.sh/uv/getting-started/installation/). In a terminal or Windows PowerShell, run:
 
 ```text
-git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked
 ```
@@ -167,7 +167,7 @@ llama.cpp `http://localhost:8080/v1` and Ollama
 with sufficient context for coding agents.
 
 [Explore the full provider catalog and settings
-↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#choose-a-provider)
+↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#choose-a-provider)
 
 <a id="clients"></a>
 
@@ -202,7 +202,7 @@ directory.
 Claude Desktop must be fully quit before connecting or
 disconnecting. JetBrains ACP has additional agent setup
 requirements. Consult the
-[integration-specific instructions](https://github.com/MoLik-Labs/FCC/blob/main/README.md#integrations).
+[integration-specific instructions](https://github.com/MoLik-Labs/OMM/blob/main/README.md#integrations).
 
 <a id="api"></a>
 
@@ -225,7 +225,7 @@ is enabled, pass its token as the API key or bearer token. Model
 capabilities and provider-specific behavior still apply.
 
 [See request examples for all four APIs
-↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-the-api-directly)
+↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-the-api-directly)
 
 <a id="messaging"></a>
 
@@ -258,7 +258,7 @@ state; standalone `/stop` cancels work and standalone
 to a message with these commands targets the selected request or
 conversation chain. Voice notes support NVIDIA NIM or optional
 local Whisper; see the
-[full setup](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-from-your-phone).
+[full setup](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-from-your-phone).
 
 <a id="workloads"></a>
 
@@ -361,7 +361,7 @@ release publication is disabled pending a separate
 package-identity review.
 
 [View platform-specific maintenance instructions
-↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#manage-your-installation)
+↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#manage-your-installation)
 
 <a id="troubleshooting"></a>
 
@@ -412,7 +412,7 @@ For this checkout, install
 Python and locked dependencies:
 
 ```text
-git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked
 uv run fcc-server
@@ -421,16 +421,16 @@ uv run fcc-server
 Run `./scripts/ci.sh` on macOS/Linux or
 `.\scripts\ci.ps1` on Windows. Individual checks
 include Ruff, Pyrefly and pytest. Review
-[CONTRIBUTING.md](https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md)
+[CONTRIBUTING.md](https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md)
 before opening a pull request. Repository-wide type checks and
 some historical benchmark generators have known failures on the
-development branch; see the checkpoints rather than assuming all
+`main` branch; see the checkpoints rather than assuming all
 gates pass.
 
 For Go parity work, read
-[gocore/README.md](https://github.com/MoLik-Labs/FCC/blob/main/gocore/README.md)
+[gocore/README.md](https://github.com/MoLik-Labs/OMM/blob/main/gocore/README.md)
 and the
-[rewrite plan](https://github.com/MoLik-Labs/FCC/blob/main/docs/rewrite/00-master-plan.md). Fixture success alone does not establish current-provider or
+[rewrite plan](https://github.com/MoLik-Labs/OMM/blob/main/docs/rewrite/00-master-plan.md). Fixture success alone does not establish current-provider or
 full-service parity.
 
 IN DEVELOPMENT / SEPARATE PROJECT
@@ -441,7 +441,7 @@ The Rust and Go prototypes connect to Chat endpoints and
 inspect files read-only. Rust also offers a limited read-only
 MCP stdio server. Neither is a complete coding agent.
 
-[Explore the project →](https://github.com/MoLik-Labs/FCC/blob/main/ohmymolik/README.md)
+[Explore the project →](https://github.com/MoLik-Labs/OMM/blob/main/ohmymolik/README.md)
   
 [View theme collection →](molik.html)   
 [MCP setup and security →](molik.html#mcp-stdio)
@@ -458,10 +458,10 @@ This site uses Astro Starlight. Run `npm ci` and `npm run build` in `docs/site`.
 
 Detailed references and project information, all in one place.
 
-[**Full project README** — Provider catalog, API examples and integrations ↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md)
+[**Full project README** — Provider catalog, API examples and integrations ↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md)
 
-[**Contributing**Development standards and quality checks↗](https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md)
+[**Contributing**Development standards and quality checks↗](https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md)
 
 [**Upstream issues**For the upstream project and its releases↗](https://github.com/Alishahryar1/free-claude-code/issues)
 
-[**License**GNU AGPL version 3 only↗](https://github.com/MoLik-Labs/FCC/blob/main/LICENSE)
+[**License**GNU AGPL version 3 only↗](https://github.com/MoLik-Labs/OMM/blob/main/LICENSE)

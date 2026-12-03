@@ -20,8 +20,6 @@ env:
 # Every checkout uses this event's fixed merge commit, including for fork PRs.
 on:
   pull_request:
-  # Manual runs keep the gate available when pull_request events stall.
-  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

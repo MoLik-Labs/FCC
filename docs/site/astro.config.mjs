@@ -43,7 +43,7 @@ export default defineConfig({
       root: { label: 'English', lang: 'en' },
       vi: { label: 'Tiếng Việt', lang: 'vi' },
     },
-    social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/MoLik-Labs/FCC' }],
+    social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/MoLik-Labs/OMM' }],
     customCss: ['./src/styles/custom.css'],
     expressiveCode: {
       plugins: [{

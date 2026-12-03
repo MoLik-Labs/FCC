@@ -23,9 +23,9 @@ FCC kết nối công cụ lập trình và ứng dụng API với nhà cung c�
 Khởi động cục bộ, cấu hình một nhà cung cấp rồi kiểm tra kết
 nối.
 
-**Cài fork này từ mã nguồn.** Lệnh dùng nhánh phát
-triển hiện tại của MoLik-Labs/FCC, không phải bản phát hành
-upstream. Python là runtime; bản Go vẫn đang thử nghiệm.
+**Cài fork này từ mã nguồn.** Lệnh dùng nhánh
+`main` của MoLik-Labs/OMM — cùng nhánh với releases, CI và blueprint
+Render. Python là runtime; bản Go vẫn đang thử nghiệm.
 
 ### Lấy mã của fork
 
@@ -33,7 +33,7 @@ Cài [Git](https://git-scm.com/downloads) và
 [uv](https://docs.astral.sh/uv/getting-started/installation/). Mở terminal hoặc Windows PowerShell, chạy:
 
 ```text
-git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked
 ```
@@ -156,7 +156,7 @@ llama.cpp `http://localhost:8080/v1`, Ollama
 và đủ context cho agent.
 
 [Danh sách và cấu hình chi tiết
-↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#choose-a-provider)
+↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#choose-a-provider)
 
 <a id="clients"></a>
 
@@ -189,7 +189,7 @@ thư mục FCC.
 
 Phải thoát hoàn toàn Claude Desktop trước khi kết nối hoặc ngắt
 kết nối. JetBrains ACP có bước thiết lập riêng; xem
-[hướng dẫn từng tích hợp](https://github.com/MoLik-Labs/FCC/blob/main/README.md#integrations).
+[hướng dẫn từng tích hợp](https://github.com/MoLik-Labs/OMM/blob/main/README.md#integrations).
 
 <a id="api"></a>
 
@@ -210,7 +210,7 @@ Base URL mặc định của OpenAI SDK:
 dùng token làm API key hoặc bearer token. Khả năng của từng
 provider và mô hình vẫn được áp dụng.
 
-[Ví dụ cho cả bốn API ↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-the-api-directly)
+[Ví dụ cho cả bốn API ↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-the-api-directly)
 
 <a id="messaging"></a>
 
@@ -242,7 +242,7 @@ thái; `/stop` độc lập hủy công việc;
 một tin nhắn bằng lệnh sẽ nhắm tới yêu cầu hoặc chuỗi hội thoại
 đó. Voice notes hỗ trợ NVIDIA NIM hoặc Whisper cục bộ tùy chọn;
 xem
-[thiết lập đầy đủ](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-from-your-phone).
+[thiết lập đầy đủ](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-from-your-phone).
 
 <a id="workloads"></a>
 
@@ -337,7 +337,7 @@ upstream. Script cài kế thừa cũng trỏ tới bản upstream, không phả
 checkout này. Phát hành tự động của fork đang bị vô hiệu hóa cho
 đến khi danh tính gói và quy trình phát hành được rà soát riêng.
 
-[Hướng dẫn theo hệ điều hành ↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md#manage-your-installation)
+[Hướng dẫn theo hệ điều hành ↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md#manage-your-installation)
 
 <a id="troubleshooting"></a>
 
@@ -385,7 +385,7 @@ Cài [uv](https://docs.astral.sh/uv/) rồi chạy checkout
 này với dependency đã khóa:
 
 ```text
-git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
+git clone https://github.com/MoLik-Labs/OMM.git
 cd FCC
 uv sync --locked
 uv run fcc-server
@@ -393,15 +393,15 @@ uv run fcc-server
 
 Chạy `./scripts/ci.sh` trên macOS/Linux hoặc
 `.\scripts\ci.ps1` trên Windows. Đọc
-[CONTRIBUTING.md](https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md)
+[CONTRIBUTING.md](https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md)
 trước khi tạo pull request. Nhánh phát triển vẫn còn lỗi type
 check toàn repository và một số generator benchmark cũ; xem
 checkpoint để biết trạng thái thực tế.
 
 Với bản Go, đọc
-[gocore/README.md](https://github.com/MoLik-Labs/FCC/blob/main/gocore/README.md)
+[gocore/README.md](https://github.com/MoLik-Labs/OMM/blob/main/gocore/README.md)
 và
-[kế hoạch rewrite](https://github.com/MoLik-Labs/FCC/blob/main/docs/rewrite/00-master-plan.md). Test fixture thành công chưa chứng minh parity toàn bộ service
+[kế hoạch rewrite](https://github.com/MoLik-Labs/OMM/blob/main/docs/rewrite/00-master-plan.md). Test fixture thành công chưa chứng minh parity toàn bộ service
 hoặc provider hiện tại.
 
 ĐANG PHÁT TRIỂN / DỰ ÁN RIÊNG
@@ -412,7 +412,7 @@ Prototype Rust và Go kết nối Chat endpoint và chỉ đọc file.
 Rust có thêm MCP server stdio chỉ đọc, phạm vi giới hạn. Cả
 hai chưa phải coding agent hoàn chỉnh.
 
-[Tìm hiểu dự án →](https://github.com/MoLik-Labs/FCC/blob/main/ohmymolik/README.md)
+[Tìm hiểu dự án →](https://github.com/MoLik-Labs/OMM/blob/main/ohmymolik/README.md)
   
 [Xem bộ giao diện màu →](../molik.html)   
 [Cấu hình và bảo mật MCP →](../molik.html#mcp-stdio)
@@ -431,8 +431,8 @@ Tài liệu chi tiết và thông tin dự án.
 
 [**English documentation** — Hướng dẫn tiếng Anh ↗](../)
 
-[**README đầy đủ**Danh sách provider, API và tích hợp↗](https://github.com/MoLik-Labs/FCC/blob/main/README.md)
+[**README đầy đủ**Danh sách provider, API và tích hợp↗](https://github.com/MoLik-Labs/OMM/blob/main/README.md)
 
-[**Đóng góp**Tiêu chuẩn và kiểm thử↗](https://github.com/MoLik-Labs/FCC/blob/main/CONTRIBUTING.md)
+[**Đóng góp**Tiêu chuẩn và kiểm thử↗](https://github.com/MoLik-Labs/OMM/blob/main/CONTRIBUTING.md)
 
 [**Issues upstream**Dành cho dự án và bản phát hành upstream↗](https://github.com/Alishahryar1/free-claude-code/issues)

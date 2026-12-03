@@ -81,7 +81,7 @@ class DocumentationSiteTests(unittest.TestCase):
         quick_start = readme.split("## Quick Start", 1)[1].split(
             "## Choose A Provider", 1
         )[0]
-        self.assertIn("https://github.com/MoLik-Labs/FCC.git", quick_start)
+        self.assertIn("https://github.com/MoLik-Labs/OMM.git", quick_start)
         self.assertIn("uv sync --locked", quick_start)
         self.assertIn("uv run fcc-server", quick_start)
         self.assertNotIn("raw.githubusercontent.com/Alishahryar1", quick_start)
@@ -91,7 +91,7 @@ class DocumentationSiteTests(unittest.TestCase):
                 quick_start = page.split('id="quickstart"', 1)[1].split(
                     'id="first-request"', 1
                 )[0]
-                self.assertIn("https://github.com/MoLik-Labs/FCC.git", quick_start)
+                self.assertIn("https://github.com/MoLik-Labs/OMM.git", quick_start)
                 self.assertIn("uv sync --locked", quick_start)
                 self.assertIn("uv run fcc-server", quick_start)
                 self.assertNotIn("raw.githubusercontent.com/Alishahryar1", quick_start)

@@ -31,7 +31,7 @@ Proxy Authentication bảo vệ proxy API, không phải lớp xác thực riên
 | `POST /v1/models/{model}:generateContent` | Sinh nội dung tương thích Gemini | Không |
 | `POST /v1/models/{model}:streamGenerateContent?alt=sse` | Streaming tương thích Gemini | SSE |
 
-FCC cũng nhận các đường dẫn Gemini dưới `/v1beta/models/`. Tương thích không có nghĩa mọi trường, công cụ, provider hoặc hành vi streaming của upstream đều được hỗ trợ. Xem [ví dụ API trong repository](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-the-api-directly) và mã nguồn để biết chi tiết hiện tại.
+FCC cũng nhận các đường dẫn Gemini dưới `/v1beta/models/`. Tương thích không có nghĩa mọi trường, công cụ, provider hoặc hành vi streaming của upstream đều được hỗ trợ. Xem [ví dụ API trong repository](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-the-api-directly) và mã nguồn để biết chi tiết hiện tại.
 
 ## Yêu cầu đầu tiên
 

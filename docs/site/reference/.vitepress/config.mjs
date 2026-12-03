@@ -45,7 +45,7 @@ export default defineConfig({
         },
       } } } },
     },
-    socialLinks: [{ icon: 'github', link: 'https://github.com/MoLik-Labs/FCC' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/MoLik-Labs/OMM' }],
     footer: { message: 'FCC gateway · Static API reference' },
   },
 });

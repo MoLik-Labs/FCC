@@ -33,7 +33,7 @@ def test_bilingual_guides_retain_core_operational_details() -> None:
     for name in ("index.md", "vi/index.md"):
         page = (SITE / "src/content/docs" / name).read_text(encoding="utf-8")
         for value in (
-            "MoLik-Labs/FCC.git",
+            "MoLik-Labs/OMM.git",
             "uv sync --locked",
             "uv run fcc-server",
             "PROVIDER_MAX_CONCURRENCY",

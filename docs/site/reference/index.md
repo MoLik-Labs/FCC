@@ -31,7 +31,7 @@ Proxy Authentication protects the proxy API; it is not separate authentication f
 | `POST /v1/models/{model}:generateContent` | Gemini-compatible generation | No |
 | `POST /v1/models/{model}:streamGenerateContent?alt=sse` | Gemini-compatible streaming | SSE |
 
-FCC also accepts the Gemini paths under `/v1beta/models/`. These compatibility surfaces do not imply every upstream field, tool, provider, or streaming behavior is supported. Consult the [repository API examples](https://github.com/MoLik-Labs/FCC/blob/main/README.md#use-the-api-directly) and source for current details.
+FCC also accepts the Gemini paths under `/v1beta/models/`. These compatibility surfaces do not imply every upstream field, tool, provider, or streaming behavior is supported. Consult the [repository API examples](https://github.com/MoLik-Labs/OMM/blob/main/README.md#use-the-api-directly) and source for current details.
 
 ## First request
 

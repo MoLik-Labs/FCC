@@ -119,7 +119,7 @@ def test_context_fallback_round_trip_preserves_reported_capabilities(view: str) 
     )
     models = object_payload(
         object_payload(decode_object(json.dumps(config.file))["providers"])[
-            "oh-my-molik"
+            "free-claude-code"
         ]
     )["models"]
     assert object_payload(object_payload(models)["deepseek/deepseek-chat"])[
