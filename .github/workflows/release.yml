@@ -63,6 +63,8 @@ jobs:
         env:
           SHA: ${{ github.sha }}
           DISPATCH_BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           previous_tag=$(git tag --list 'v*' --sort=-v:refname | head -1)
           previous=${previous_tag#v}
@@ -70,7 +72,12 @@ jobs:
             # Fork lineage baseline before the first OMM tag exists.
             previous=6.19.38
           fi
-          title=$(git show -s --format=%s "$SHA")
+          # Merge-commit pushes carry a generic "Merge pull request #N"
+          # subject, so the bump prefix comes from the associated PR title.
+          title=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].title // ""')
+          if [ -z "$title" ]; then
+            title=$(git show -s --format=%s "$SHA")
+          fi
           case "$title" in
             "major: "*) kind=major ;;
             "minor: "*) kind=minor ;;
