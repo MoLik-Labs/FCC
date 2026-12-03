@@ -274,8 +274,15 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   khi public. Rebrand user-facing: wordmark OMM, FastAPI title
   "Oh My Molik Gateway", `--version` in `oh-my-molik`, `owned_by`,
   User-Agent, thông báo messaging — chuỗi `fcc-*` giữ nguyên làm lớp
-  tích hợp FCC. Đổi tên package Python (oh_my_molik → oh_my_molik)
-  còn mở, cần uv.lock regen + quét docs.
+  tích hợp FCC. Đổi tên package Python **đã ship**: `free_claude_code` →
+  `oh_my_molik` trên toàn bộ sources/tests/e2e/smoke/scripts/docs và
+  `uv.lock` (entry point `fcc-*`, provider id, desktop app identity và
+  installer upstream giữ nguyên làm lớp tích hợp FCC); Dockerfile pin
+  `python:3.14.10-slim-bookworm` + copy binary uv (ảnh uv cũ không có
+  manifest Python 3.14.10); native CLI thêm aarch64-musl (qua `cross`)
+  và aarch64-windows; ảnh runtime publish lên `ghcr.io/molik-labs/omm`
+  (tag `v<phiên-bản>`, `latest`, `sha-<commit>`); release đọc bump từ
+  title của PR gắn với merge commit (merge-commit subject là generic).
 
 ### P5 — Chạy test/lệnh và cô lập
 

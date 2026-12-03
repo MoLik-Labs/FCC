@@ -445,3 +445,15 @@ metadata because the wheel version comes from
 plainly that a public Render URL exposes Admin and Code session endpoints
 without a separate authentication boundary — the deployment is convenient,
 not a security boundary.
+
+The first rename slice moved the Python package and module tree from
+`free-claude-code`/`free_claude_code` to `oh-my-molik`/`oh_my_molik`
+everywhere: sources, imports, tests, e2e, smoke probes, release scripts,
+docs and `uv.lock`. The `fcc-*` entry points, provider ids, macOS desktop
+app identity and the upstream installer scripts intentionally keep their
+names — they are the FCC integration layer, not the OMM identity. The
+container image ships from `python:3.14.10-slim-bookworm` with the uv
+binary copied in, because the uv image's bundled Python manifests predate
+the 3.14.10 patch release, and the release workflow reads the bump
+prefix from the associated pull-request title because merge-commit
+subjects are generic.
