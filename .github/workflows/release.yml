@@ -1,0 +1,325 @@
+# Oh My Molik release automation: build every distribution from one click
+# (workflow_dispatch) or automatically after main moves, publish a fresh
+# GitHub Release with all platform assets, and clean up everything stale:
+# the previous release with the same tag, releases beyond the retention
+# window and workflow artifacts older than a day.
+#
+# Assets per release:
+#   - free-claude-code sdist + wheel (the FCC integration layer, installable
+#     with uv/pip on every supported OS)
+#   - fcc-desktop macOS launcher binaries (arm64, x86_64)
+#   - oh-my-molik native CLI archives for Linux (x86_64 gnu + musl, aarch64
+#     gnu), macOS (arm64, x86_64) and Windows (x86_64)
+#   - SHA256SUMS.txt covering every uploaded asset
+#
+# The version comes from the newest v* tag plus a patch/minor/major bump:
+# an explicit choice on workflow_dispatch, otherwise the commit title prefix
+# (patch: … / minor: … / major: …), defaulting to patch.
+
+name: Oh My Molik releases
+
+env:
+  UV_MALWARE_CHECK: "1"
+  UV_PREVIEW_FEATURES: "malware-check"
+  RELEASE_REPOSITORY: ${{ github.repository }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Bump applied when the commit title lacks a release prefix
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      keep_releases:
+        description: How many newest releases to keep
+        default: "10"
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oh-my-molik-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve next version
+        id: resolve
+        env:
+          SHA: ${{ github.sha }}
+          DISPATCH_BUMP: ${{ inputs.bump }}
+        run: |
+          previous_tag=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          previous=${previous_tag#v}
+          if [ -z "$previous" ]; then
+            # Fork lineage baseline before the first OMM tag exists.
+            previous=6.19.38
+          fi
+          title=$(git show -s --format=%s "$SHA")
+          case "$title" in
+            "major: "*) kind=major ;;
+            "minor: "*) kind=minor ;;
+            "patch: "*) kind=patch ;;
+            *)          kind=${DISPATCH_BUMP:-patch} ;;
+          esac
+          version=$(python3 - "$previous" "$kind" <<'PY'
+          import re
+          import sys
+
+          previous, kind = sys.argv[1], sys.argv[2]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", previous):
+              raise SystemExit(f"Invalid release version: {previous}")
+          major, minor, patch = (int(part) for part in previous.split("."))
+          if kind == "major":
+              print(f"{major + 1}.0.0")
+          elif kind == "minor":
+              print(f"{major}.{minor + 1}.0")
+          else:
+              print(f"{major}.{minor}.{patch + 1}")
+          PY
+          )
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Release $version (bump: $kind, previous: $previous)"
+
+  python-distributions:
+    name: Python distributions and macOS launchers
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Set up CI environment
+        id: environment
+        uses: ./.github/actions/ci-environment
+        with:
+          runner-label: macos-latest
+          sync-dependencies: "false"
+
+      - name: Build native macOS launchers
+        env:
+          CI_PYTHON: ${{ steps.environment.outputs.python-version }}
+        run: |
+          uv run --no-project --python "$CI_PYTHON" python scripts/build_macos_launcher.py
+
+      - name: Build distributions
+        env:
+          CI_PYTHON: ${{ steps.environment.outputs.python-version }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist extra
+          export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE="$VERSION"
+          export SETUPTOOLS_SCM_PRETEND_VERSION="$VERSION"
+          UV_PYTHON="$CI_PYTHON" uv build --no-sources --out-dir dist
+          cp scripts/install.sh scripts/install.ps1 extra/
+
+      - name: Validate release distributions
+        env:
+          CI_PYTHON: ${{ steps.environment.outputs.python-version }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          uv run --no-project --python "$CI_PYTHON" python scripts/validate_release.py \
+            dist --version "$VERSION"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: python-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            extra/*
+
+  native-binaries:
+    name: Build oh-my-molik (${{ matrix.target }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            archive: tar
+            apt-packages: musl-tools
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install cross toolchain packages
+        if: matrix.apt-packages
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt-packages }}
+
+      - name: Add Rust target
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Build release binary
+        shell: bash
+        working-directory: ohmymolik/rust
+        run: cargo build --locked --release --target ${{ matrix.target }}
+
+      - name: Stage and pack (tar.gz)
+        if: matrix.archive == 'tar'
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          binary="ohmymolik/rust/target/${{ matrix.target }}/release/oh-my-molik"
+          staging="oh-my-molik-$VERSION-${{ matrix.target }}"
+          mkdir "$staging"
+          cp "$binary" "$staging/oh-my-molik"
+          cp ohmymolik/rust/README.md "$staging/README.md"
+          cp LICENSE "$staging/LICENSE"
+          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$staging.tar.gz" "$staging"
+          echo "asset=$staging.tar.gz" >> "$GITHUB_OUTPUT"
+        id: pack
+
+      - name: Stage and pack (zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $staging = "oh-my-molik-$env:VERSION-${{ matrix.target }}"
+          New-Item -ItemType Directory -Path $staging | Out-Null
+          Copy-Item "ohmymolik/rust/target/${{ matrix.target }}/release/oh-my-molik.exe" "$staging/oh-my-molik.exe"
+          Copy-Item "ohmymolik/rust/README.md" "$staging/README.md"
+          Copy-Item "LICENSE" "$staging/LICENSE"
+          Compress-Archive -Path $staging -DestinationPath "$staging.zip"
+          "asset=$staging.zip" >> $env:GITHUB_OUTPUT
+        id: pack-zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: oh-my-molik-${{ matrix.target }}
+          path: ${{ steps.pack.outputs.asset || steps.pack-zip.outputs.asset }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish release and clean up old artifacts
+    needs: [version, python-distributions, native-binaries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+      KEEP: ${{ inputs.keep_releases || '10' }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: "*"
+          merge-multiple: true
+          path: staging
+
+      - name: Checksum every asset
+        run: |
+          cd staging
+          files=$(find . -type f ! -name SHA256SUMS.txt -printf '%P\n' | LC_ALL=C sort)
+          test -n "$files"
+          sha256sum $files > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Clear any release already using this tag
+        run: |
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Deleting stale release $TAG"
+            gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag
+          fi
+
+      - name: Create and populate the release
+        run: |
+          gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" \
+            --title "Oh My Molik $TAG" --latest --notes "$(cat <<'NOTES'
+          Oh My Molik (OMM) release.
+
+          ## Download
+
+          - **Gateway (Python, any OS):** the wheel or sdist below — install with
+            `uv tool install` or `pip install`, requires Python 3.14.10.
+          - **`oh-my-molik` CLI:** pick the archive matching your platform,
+            unpack and run the binary.
+          - `SHA256SUMS.txt` covers every asset; verify before running.
+          - The macOS `fcc-desktop-*` launcher binaries are bundled inside the
+            wheel and used by the installers.
+
+          ## Deploy to Render
+
+          Click "Deploy to Render" in the README, fork and add a Blueprint, or
+          paste the public repository URL into Render — `render.yaml` carries
+          the whole configuration.
+          NOTES
+          )"
+          gh release upload "$TAG" staging/* --repo "$REPO" --clobber
+          gh release view "$TAG" --repo "$REPO" --json assets --jq \
+            '"Assets: " + ([.assets[].name] | join(", "))'
+
+      - name: Prune releases beyond the retention window
+        run: |
+          stale_tags=$(gh api "repos/$REPO/releases" --paginate --slurp \
+            --jq '.[][] | "\(.created_at) \(.tag_name)"' | LC_ALL=C sort -r \
+            | tail -n +$((KEEP + 1)) | cut -d' ' -f2-)
+          for stale in $stale_tags; do
+            echo "Pruning stale release $stale"
+            gh release delete "$stale" --repo "$REPO" --yes --cleanup-tag || true
+          done
+
+      - name: Prune workflow artifacts older than a day
+        run: |
+          cutoff=$(date -u -d '1 day ago' '+%Y-%m-%dT%H:%M:%SZ')
+          ids=$(gh api "repos/$REPO/actions/artifacts" --paginate --slurp \
+            --jq ".[][] | select(.created_at < \"$cutoff\") | .id")
+          for id in $ids; do
+            echo "Deleting stale artifact $id"
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || true
+          done
+
+      - name: Write job summary
+        run: |
+          {
+            echo "## Oh My Molik $TAG published"
+            echo ""
+            echo "- Version: \`$VERSION\`"
+            echo "- Assets:"
+            echo '```'
+            ls -1 staging
+            echo '```'
+            echo "- Retention: newest $KEEP releases kept; older releases and stale artifacts pruned."
+          } >> "$GITHUB_STEP_SUMMARY"

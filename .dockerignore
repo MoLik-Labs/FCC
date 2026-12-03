@@ -1,0 +1,19 @@
+# Keep the build context small: only the runtime sources ship in the image.
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+bench_local
+docs
+e2e
+gocore
+ohmyfox
+ohmymolik
+smoke
+tests
+node_modules
+dist
+build

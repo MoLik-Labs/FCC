@@ -57,7 +57,7 @@ class MuseMetadataEnvelope(BaseModel):
 class ModelResponse(BaseModel):
     object: Literal["model"] = "model"
     created: int = 0
-    owned_by: str = "free-claude-code"
+    owned_by: str = "oh-my-molik"
     created_at: str
     display_name: str
     id: str

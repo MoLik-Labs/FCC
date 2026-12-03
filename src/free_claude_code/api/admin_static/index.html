@@ -3,34 +3,47 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Free Claude Code Admin</title>
+    <title>Oh My Molik Admin</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/admin/assets/__FCC_VERSION__/admin.css" />
     <link rel="stylesheet" href="/admin/assets/__FCC_VERSION__/code_sessions.css" />
     <link rel="stylesheet" href="/admin/assets/__FCC_VERSION__/session_layout.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand">
           <a
             class="brand-mark"
-            href="https://github.com/Alishahryar1/free-claude-code"
+            href="https://github.com/MoLik-Labs/OMM"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Open Free Claude Code on GitHub"
+            aria-label="Open Oh My Molik on GitHub"
           >
-            <img src="/admin/assets/__FCC_VERSION__/app-icon.svg" alt="" />
+            <img src="/admin/assets/__FCC_VERSION__/app-icon.svg" alt="" width="40" height="40" />
           </a>
           <div>
-            <h1>Free Claude Code</h1>
+            <h1>Oh My Molik</h1>
             <p>Server Control · v__FCC_VERSION__</p>
           </div>
         </div>
         <nav id="sectionNav" class="section-nav" aria-label="Admin views"></nav>
+        <div class="appearance-control">
+          <label for="appearanceTheme">Appearance</label>
+          <select id="appearanceTheme" aria-label="Appearance theme">
+            <option value="forest">Forest</option>
+            <option value="catppuccin-mocha">Catppuccin Mocha</option>
+            <option value="nord">Nord</option>
+            <option value="dracula">Dracula</option>
+            <option value="ocean">Ocean</option>
+            <option value="dusk">Dusk</option>
+            <option value="dawn">Dawn</option>
+          </select>
+        </div>
       </aside>
 
-      <main class="main">
+      <main id="main-content" class="main" tabindex="-1">
         <header class="topbar">
           <div class="page-heading">
             <h2 id="pageTitle">Providers</h2>

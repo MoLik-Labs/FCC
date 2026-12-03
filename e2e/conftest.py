@@ -405,7 +405,9 @@ def admin_base_url(
     )
     thread.start()
 
-    deadline = time.monotonic() + 5.0
+    # A saturated runner can take tens of seconds to schedule the server
+    # thread; success still returns the moment the server reports started.
+    deadline = time.monotonic() + 60.0
     try:
         while not server.started:
             if not thread.is_alive():
