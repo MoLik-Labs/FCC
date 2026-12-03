@@ -194,9 +194,7 @@ def test_title_is_data_and_multiple_commits_have_one_intent(
 
 def test_manual_version_is_rejected(history: tuple[Path, str]) -> None:
     repo, base = history
-    write(
-        repo, "pyproject.toml", '[project]\nname="oh-my-molik"\nversion="1.2.3"\n'
-    )
+    write(repo, "pyproject.toml", '[project]\nname="oh-my-molik"\nversion="1.2.3"\n')
     commit(repo)
     assert check(repo, base, "patch: Manual version").returncode != 0
 

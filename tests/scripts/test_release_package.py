@@ -135,9 +135,7 @@ def test_wrong_version_or_entrypoint_fails(
 def test_mismatched_metadata_fails(
     release: tuple[Path, dict[str, str], dict[str, str]], tmp_path: Path
 ) -> None:
-    release[2]["oh_my_molik-1.2.3/PKG-INFO"] = (
-        "Name: oh-my-molik\nVersion: 0.1.0\n"
-    )
+    release[2]["oh_my_molik-1.2.3/PKG-INFO"] = "Name: oh-my-molik\nVersion: 0.1.0\n"
     result = validate(release, tmp_path)
     assert result.returncode != 0
     assert "metadata" in result.stdout.lower()
