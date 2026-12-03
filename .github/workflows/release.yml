@@ -204,7 +204,9 @@ jobs:
           cp "$binary" "$staging/oh-my-molik"
           cp ohmymolik/rust/README.md "$staging/README.md"
           cp LICENSE "$staging/LICENSE"
-          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$staging.tar.gz" "$staging"
+          # bsdtar (macOS) rejects GNU --sort/--owner/--group flags, so the
+          # archive stays plain and SHA256SUMS.txt is what pins its bytes.
+          tar -czf "$staging.tar.gz" "$staging"
           echo "asset=$staging.tar.gz" >> "$GITHUB_OUTPUT"
         id: pack
 
