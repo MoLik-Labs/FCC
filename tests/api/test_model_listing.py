@@ -119,7 +119,7 @@ def test_context_fallback_round_trip_preserves_reported_capabilities(view: str) 
     )
     models = object_payload(
         object_payload(decode_object(json.dumps(config.file))["providers"])[
-            "free-claude-code"
+            "oh-my-molik"
         ]
     )["models"]
     assert object_payload(object_payload(models)["deepseek/deepseek-chat"])[
@@ -401,7 +401,7 @@ def test_direct_model_views_exclude_claude_aliases_and_duplicate_variants() -> N
     assert array_payload(responses["data"])[0] == {
         "object": "model",
         "created": 0,
-        "owned_by": "free-claude-code",
+        "owned_by": "oh-my-molik",
         "created_at": "1970-01-01T00:00:00Z",
         "display_name": "deepseek/deepseek-chat",
         "id": "deepseek/deepseek-chat",

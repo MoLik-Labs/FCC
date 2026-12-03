@@ -419,3 +419,29 @@ capped child (readable identically by dash and bash; the address-space
 assertion is Linux-only) and the SIGXFSZ end of a 200 MiB write. Windows
 still refuses the whole tool, so no Job Object caps are claimed there.
 
+
+## Release automation and Render deployment (infrastructure slice)
+
+`release.yml` builds every distribution from one commit and publishes one
+replacing release: the wheel/sdist pair is validated by
+`scripts/validate_release.py` against the exact staged bytes, native
+`oh-my-molik` archives cover linux x86_64 (gnu + static musl), linux
+aarch64, macOS (arm64 + x86_64) and Windows x86_64 with a release profile
+of fat LTO, one codegen unit and stripped symbols, and `SHA256SUMS.txt`
+covers every uploaded asset. Cleanup is part of the flow, not an afterthought:
+a rerun deletes the stale release and its tag first, releases beyond the
+retention window (default ten) are pruned with their tags, and workflow
+artifacts older than a day are deleted. The version comes from the newest
+`v*` tag plus the commit title's `patch:`/`minor:`/`major:` prefix
+(defaulting to patch), so release identity stays deterministic.
+
+The Render path ships three equivalents of the same truth: `render.yaml`
+(Blueprint: docker runtime, `healthCheckPath: /admin/api/status`, `main`
+branch, autoDeploy), the `Dockerfile` (pinned `UV_PYTHON=3.14.10`, locked
+sync with precompiled bytecode, non-root user, `PORT`/`HOST` from the
+platform) and the README deploy button. The image build does not need git
+metadata because the wheel version comes from
+`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE`. The README states
+plainly that a public Render URL exposes Admin and Code session endpoints
+without a separate authentication boundary — the deployment is convenient,
+not a security boundary.

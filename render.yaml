@@ -1,0 +1,32 @@
+# Render Blueprint for Oh My Molik (OMM).
+#
+# One-click paths, all equivalent:
+#   1. "Deploy to Render" button in README (render.com/deploy?repo=...).
+#   2. Fork this repository, then New > Blueprint in Render and pick the fork.
+#   3. Paste this public repository URL into Render's New > Blueprint.
+#
+# The gateway reads PORT and HOST from the environment, so it binds Render's
+# router out of the box. /admin/api/status needs no auth and answers 200 once
+# the server is live, which makes it the health check below.
+#
+# The free plan is fine for trying OMM out; for steady traffic move to starter
+# or higher — free instances sleep after inactivity and restart cold. Provider
+# API keys are normally configured in the Admin UI after the first deploy; the
+# optional OPENAI_API_KEY below shows how to seed one from the environment.
+services:
+  - type: web
+    name: oh-my-molik
+    runtime: docker
+    plan: free
+    # Closest region to Vietnam; switch to oregon/frankfurt if providers are
+    # anchored elsewhere.
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /admin/api/status
+    numInstances: 1
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: OPENAI_API_KEY
+        sync: false

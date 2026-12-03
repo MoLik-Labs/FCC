@@ -2,11 +2,12 @@
 
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/free-claude-code-wordmark-light.svg">
-    <img src="assets/free-claude-code-wordmark-dark.svg" alt="Free Claude Code" width="610">
+    <source media="(prefers-color-scheme: light)" srcset="assets/oh-my-molik-wordmark-light.svg">
+    <img src="assets/oh-my-molik-wordmark-dark.svg" alt="Oh My Molik" width="610">
   </picture>
 </h1>
 
+[![Release](https://img.shields.io/github/v/release/MoLik-Labs/OMM?style=for-the-badge&sort=semver&display_name=tag)](https://github.com/MoLik-Labs/OMM/releases)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-2e7d32.svg?style=for-the-badge)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Package Manager: uv](assets/package-manager-uv.svg)](https://github.com/astral-sh/uv)
@@ -15,7 +16,9 @@
 [![Formatter: Ruff](https://img.shields.io/badge/Formatter-ruff-bf4b00.svg?style=for-the-badge)](https://github.com/astral-sh/ruff)
 [![Logging: Loguru](https://img.shields.io/badge/logging-loguru-00695c.svg?style=for-the-badge)](https://github.com/Delgan/loguru)
 
-[Documentation](#documentation) · [Quick Start](#quick-start) · [Providers](#choose-a-provider) · [Integrations](#integrations) · [API](#use-the-api-directly) · [Phone](#use-from-your-phone) · [Manage](#manage-your-installation)
+[Documentation](#documentation) · [Quick Start](#quick-start) · [Deploy to Render](#deploy-to-render) · [Releases](#prebuilt-releases) · [Providers](#choose-a-provider) · [Integrations](#integrations) · [API](#use-the-api-directly) · [Phone](#use-from-your-phone) · [Manage](#manage-your-installation)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FMoLik-Labs%2FOMM)
 
 </div>
 
@@ -23,13 +26,14 @@
   <em>Independent open-source project. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</em>
 </p>
 
-Free Claude Code (FCC) is an open-source gateway that connects coding agents,
+Oh My Molik (OMM) is an open-source gateway that connects coding agents,
 editors and API clients to cloud or local model providers. Configure routing in
 the Admin UI, then use a supported launcher or one of the compatible APIs.
 
-This repository, [MoLik-Labs/FCC](https://github.com/MoLik-Labs/FCC), is a fork
-of [Alishahryar1/free-claude-code](https://github.com/Alishahryar1/free-claude-code).
-The Python application is the supported runtime. The Go work in `gocore/` is
+This repository grew out of [MoLik-Labs/FCC](https://github.com/MoLik-Labs/FCC),
+a fork of [Alishahryar1/free-claude-code](https://github.com/Alishahryar1/free-claude-code);
+the `fcc-*` launcher commands remain the FCC integration layer. The Python
+application is the supported runtime. The Go work in `gocore/` is
 experimental and is not yet a replacement for the Python server.
 
 ## Documentation
@@ -102,6 +106,50 @@ Free-tier availability and limits are controlled by each provider and may change
 > The Go port in [`gocore/`](gocore/README.md) is experimental and incomplete;
 > the Python application remains the supported runtime.
 
+## Deploy to Render
+
+Run the gateway on [Render](https://render.com) without installing anything
+local. Three equivalent one-click paths:
+
+1. **Deploy button** — click
+   [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FMoLik-Labs%2FOMM)
+   above and confirm; Render reads `render.yaml` from `main`.
+2. **Fork** — fork this repository, then in Render choose **New → Blueprint**
+   and select your fork.
+3. **Public URL** — in Render choose **New → Blueprint** and paste
+   `https://github.com/MoLik-Labs/OMM`.
+
+What you get: a Docker web service built from `Dockerfile` (pinned Python
+3.14.10, precompiled bytecode, non-root user), auto-deploys on every `main`
+change, health-checked at `/admin/api/status`, and reachable at
+`https://<your-service>.onrender.com`. Configure providers in the Admin UI
+after the first deploy.
+
+> **Security:** a public Render URL exposes Admin and Code session endpoints
+> with no separate authentication boundary. Anyone with the URL can change
+> configuration and operate code sessions. Do not deploy to Render with
+> sensitive provider keys unless you protect the service behind Render's
+> additional access controls or your own gateway. Proxy Authentication
+> protects the proxy API only; see [remote access guidance](docs/oh-my-fox/remote-access.md).
+
+## Prebuilt releases
+
+Every change to `main` is built by the **Oh My Molik releases** workflow and
+published to [GitHub Releases](https://github.com/MoLik-Labs/OMM/releases):
+
+- **Gateway (Python, any OS):** wheel and sdist — install with
+  `uv tool install <wheel-url>` or `pip install <wheel-url>` (Python 3.14.10),
+  including the macOS `fcc-desktop-*` launcher binaries.
+- **`oh-my-molik` CLI (native):** `tar.gz` archives for
+  `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl` (static) and
+  `aarch64-unknown-linux-gnu`, `tar.gz` for `aarch64-apple-darwin` and
+  `x86_64-apple-darwin`, and a `zip` for `x86_64-pc-windows-msvc`.
+- **`SHA256SUMS.txt`:** checksums for every asset — verify before running.
+
+Automation keeps the repo clean: a tag is replaced in place when rebuilt,
+only the newest ten releases are retained, and stale workflow artifacts are
+pruned after a day.
+
 ## Quick Start
 
 <a id="install"></a>
@@ -111,16 +159,16 @@ Free-tier availability and limits are controlled by each provider and may change
 Install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/) first. In a terminal (or Windows PowerShell), run:
 
 ```bash
-git clone --branch arena/5fe6a43f-fcc https://github.com/MoLik-Labs/FCC.git
-cd FCC
+git clone https://github.com/MoLik-Labs/OMM.git
+cd OMM
 uv sync --locked
 ```
 
-This checks out the current development branch of **this fork**, not an upstream release. The branch is still under development; after these changes are integrated into `main`, use the desired available branch instead. Python 3.14.10 is required; uv can provision it. This source setup does not install coding agents, create desktop shortcuts or provide the upstream installer's optional setup. Install the client you intend to use separately.
+Everything ships from `main`: releases, the Render blueprint and CI all build from that branch. Python 3.14.10 is required; uv can provision it. This source setup does not install coding agents, create desktop shortcuts or provide the upstream installer's optional setup. Install the client you intend to use separately.
 
-### 2. Start FCC
+### 2. Start the gateway
 
-From the `FCC` checkout on Windows, macOS or Linux:
+From the `OMM` checkout on Windows, macOS or Linux:
 
 ```bash
 uv run fcc-server

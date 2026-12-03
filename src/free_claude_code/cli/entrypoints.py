@@ -22,7 +22,7 @@ def _print_version_if_requested(argv: Sequence[str] | None) -> bool:
     args = sys.argv[1:] if argv is None else argv
     if "--version" not in args:
         return False
-    print(f"free-claude-code {package_version()}")
+    print(f"oh-my-molik {package_version()}")
     return True
 
 

@@ -257,6 +257,26 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   toàn bộ tool, chưa cần Job Object caps. Còn mở: rlimit rìa khác
   (NPROC Linux), namespace/Seatbelt/Job Object cho các rung isolation sau.
 
+- **Tiến độ (slice phát hành + Render):** hạ tầng phát hành OMM chạy từ
+  nhánh `main`: workflow **Oh My Molik releases** (`.github/workflows/release.yml`)
+  build tự động (push `main`) hoặc một click (workflow_dispatch, chọn bump
+  patch/minor/major + retention): sdist + wheel (qua
+  `scripts/build_macos_launcher.py` + `uv build` + `scripts/validate_release.py`
+  — giữ nguyên hợp đồng FCC integration), native `oh-my-molik` cho
+  linux x86_64 gnu+musl / linux aarch64 / macOS arm64+x86_64 / Windows
+  x86_64 (profile.release lto=fat, codegen-units=1, strip), `SHA256SUMS.txt`;
+  publish thay thế release cùng tag, giữ 10 release mới nhất, prune artifact
+  quá 1 ngày. Deploy Render một click: `render.yaml` (Blueprint docker,
+  plan free, region singapore, health `/admin/api/status`, branch `main`)
+  + `Dockerfile` (uv, Python 3.14.10 pin qua `UV_PYTHON`, bytecode
+  precompile, non-root, HEALTHCHECK, PORT/HOST theo platform) + nút
+  Deploy trên README; cảnh báo Admin/Code session không có auth boundary
+  khi public. Rebrand user-facing: wordmark OMM, FastAPI title
+  "Oh My Molik Gateway", `--version` in `oh-my-molik`, `owned_by`,
+  User-Agent, thông báo messaging — chuỗi `fcc-*` giữ nguyên làm lớp
+  tích hợp FCC. Đổi tên package Python (free_claude_code → oh_my_molik)
+  còn mở, cần uv.lock regen + quét docs.
+
 ### P5 — Chạy test/lệnh và cô lập
 
 - Đặc tả command arguments, cwd, environment, output/time/CPU/memory,
