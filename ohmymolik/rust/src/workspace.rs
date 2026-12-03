@@ -813,9 +813,11 @@ impl Workspace {
 /// limits.
 #[cfg(unix)]
 mod exec_caps {
-    use super::{
-        MAX_EXEC_CPU_SECONDS, MAX_EXEC_FILE_BYTES, MAX_EXEC_MEMORY_BYTES, MAX_EXEC_OPEN_FILES,
-    };
+    use super::{MAX_EXEC_CPU_SECONDS, MAX_EXEC_FILE_BYTES, MAX_EXEC_OPEN_FILES};
+    // XNU refuses lowering RLIMIT_AS with EINVAL, so the address-space cap
+    // (and its constant) only exist on Linux.
+    #[cfg(target_os = "linux")]
+    use super::MAX_EXEC_MEMORY_BYTES;
     use std::io;
     use std::os::unix::process::CommandExt;
     use std::process::Command;
