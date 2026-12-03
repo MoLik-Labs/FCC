@@ -298,8 +298,10 @@ jobs:
 
       - name: Prune releases beyond the retention window
         run: |
-          stale_tags=$(gh api "repos/$REPO/releases" --paginate --slurp \
-            --jq '.[][] | "\(.created_at) \(.tag_name)"' | LC_ALL=C sort -r \
+          # gh rejects --slurp with --jq; --paginate applies --jq per page,
+          # which is exactly the flattening needed here.
+          stale_tags=$(gh api "repos/$REPO/releases" --paginate \
+            --jq '.[] | "\(.created_at) \(.tag_name)"' | LC_ALL=C sort -r \
             | tail -n +$((KEEP + 1)) | cut -d' ' -f2-)
           for stale in $stale_tags; do
             echo "Pruning stale release $stale"
@@ -309,8 +311,8 @@ jobs:
       - name: Prune workflow artifacts older than a day
         run: |
           cutoff=$(date -u -d '1 day ago' '+%Y-%m-%dT%H:%M:%SZ')
-          ids=$(gh api "repos/$REPO/actions/artifacts" --paginate --slurp \
-            --jq ".[][] | select(.created_at < \"$cutoff\") | .id")
+          ids=$(gh api "repos/$REPO/actions/artifacts" --paginate \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
           for id in $ids; do
             echo "Deleting stale artifact $id"
             gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || true
