@@ -8,21 +8,21 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from free_claude_code.application.model_catalog import read_model_catalog
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.loader import compose_settings_snapshot
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.settings import Settings
-from free_claude_code.providers.admission import (
+from oh_my_molik.application.model_catalog import read_model_catalog
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.loader import compose_settings_snapshot
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.providers.admission import (
     ProviderAdmissionController,
     ProviderOperationKind,
 )
-from free_claude_code.providers.base import BaseProvider
-from free_claude_code.providers.model_listing import ModelListResponseError
-from free_claude_code.providers.runtime import ProviderRuntime
-from free_claude_code.runtime import provider_manager
-from free_claude_code.runtime.provider_manager import (
+from oh_my_molik.providers.base import BaseProvider
+from oh_my_molik.providers.model_listing import ModelListResponseError
+from oh_my_molik.providers.runtime import ProviderRuntime
+from oh_my_molik.runtime import provider_manager
+from oh_my_molik.runtime.provider_manager import (
     ModelCatalogPublisher,
     ProviderRuntimeManager,
 )

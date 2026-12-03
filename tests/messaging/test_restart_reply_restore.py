@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.messaging.models import IncomingMessage, MessageScope
-from free_claude_code.messaging.trees import MessagingStore, TreeIdentity
-from free_claude_code.messaging.trees.node import MessageNode, MessageState
-from free_claude_code.messaging.trees.runtime import MessageTree
-from free_claude_code.messaging.workflow import MessagingWorkflow
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+from oh_my_molik.messaging.trees import MessagingStore, TreeIdentity
+from oh_my_molik.messaging.trees.node import MessageNode, MessageState
+from oh_my_molik.messaging.trees.runtime import MessageTree
+from oh_my_molik.messaging.workflow import MessagingWorkflow
 from tests.fixture_types import MessagingStoreFactory
 
 TELEGRAM_CHAT_1 = MessageScope(platform="telegram", chat_id="chat_1")

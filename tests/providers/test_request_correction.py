@@ -11,19 +11,19 @@ from typing import Any
 import httpx
 import pytest
 
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.history_replay import (
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.history_replay import (
     ReplayOrigin,
     ReplayRecord,
     encode_replay,
 )
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.providers.history_negotiation import (
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.providers.history_negotiation import (
     HistoryModeCache,
     RequestHistory,
 )
-from free_claude_code.providers.reasoning_compatibility import ReasoningCorrection
-from free_claude_code.providers.request_correction import (
+from oh_my_molik.providers.reasoning_compatibility import ReasoningCorrection
+from oh_my_molik.providers.request_correction import (
     Correction,
     CorrectionStep,
     NextHistoryMode,

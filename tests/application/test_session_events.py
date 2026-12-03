@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from free_claude_code.application.session_events import (
+from oh_my_molik.application.session_events import (
     EventOverflowError,
     EventPublisher,
 )

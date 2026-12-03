@@ -7,13 +7,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.application.model_catalog import CatalogModel
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.harnesses import claude_integration as claude
-from free_claude_code.harnesses import claude_onboarding
-from free_claude_code.harnesses import vscode_chat_integration as vscode
-from free_claude_code.runtime.application import ApplicationRuntime
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.application.model_catalog import CatalogModel
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.harnesses import claude_integration as claude
+from oh_my_molik.harnesses import claude_onboarding
+from oh_my_molik.harnesses import vscode_chat_integration as vscode
+from oh_my_molik.runtime.application import ApplicationRuntime
 from tests.runtime.catalog_support import finish_discovery
 from tests.runtime.test_integration_startup import runtime as runtime
 from tests.wire_payload import object_payload

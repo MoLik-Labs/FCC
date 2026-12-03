@@ -6,8 +6,8 @@ from collections.abc import Callable
 import pytest
 import pytest_asyncio
 
-from free_claude_code.messaging.delivery_failures import PlatformRateLimited
-from free_claude_code.messaging.limiter import MessagingRateLimiter
+from oh_my_molik.messaging.delivery_failures import PlatformRateLimited
+from oh_my_molik.messaging.limiter import MessagingRateLimiter
 
 
 class TestMessagingRateLimiter:

@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from free_claude_code.core.chat_completions.request import ChatRequest
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.core.chat_completions.request import ChatRequest
+from oh_my_molik.core.json_types import JsonObject
 from tests.providers.test_history_transports import _harness
 
 

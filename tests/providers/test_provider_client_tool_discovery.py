@@ -6,15 +6,15 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.config.constants import PROVIDER_MAX_ATTEMPTS_DEFAULT
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.providers.admission_policy import ProviderAdmissionLimits
-from free_claude_code.providers.admission_registry import ProviderAdmissionRegistry
-from free_claude_code.providers.openai_chat import OpenAIChatProvider
-from free_claude_code.providers.runtime.runtime import create_provider
+from oh_my_molik.config.constants import PROVIDER_MAX_ATTEMPTS_DEFAULT
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.providers.admission_policy import ProviderAdmissionLimits
+from oh_my_molik.providers.admission_registry import ProviderAdmissionRegistry
+from oh_my_molik.providers.openai_chat import OpenAIChatProvider
+from oh_my_molik.providers.runtime.runtime import create_provider
 from tests.core.openai_responses.test_client_tool_discovery import AGENTS, SEARCH
 from tests.providers.test_opencode import (
     _catalog_payload,
@@ -285,7 +285,7 @@ async def test_provider_discovery_call_and_result_round_trip(
             max_retries=0,
         )
         with patch(
-            "free_claude_code.providers.openai_chat.client.AsyncOpenAI",
+            "oh_my_molik.providers.openai_chat.client.AsyncOpenAI",
             return_value=client,
         ):
             provider = cast(

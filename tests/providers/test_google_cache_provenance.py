@@ -8,18 +8,18 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.gemini.replay import decode_bundle
-from free_claude_code.core.history_replay import ReplayOrigin
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.providers.endpoint_types import HttpEndpoint
-from free_claude_code.providers.google_openai.provider import GoogleChatBehavior
-from free_claude_code.providers.google_openai.thought_signatures import (
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.gemini.replay import decode_bundle
+from oh_my_molik.core.history_replay import ReplayOrigin
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.providers.endpoint_types import HttpEndpoint
+from oh_my_molik.providers.google_openai.provider import GoogleChatBehavior
+from oh_my_molik.providers.google_openai.thought_signatures import (
     GOOGLE_SKIP_THOUGHT_SIGNATURE_VALIDATOR,
 )
-from free_claude_code.providers.history_replay import replay_origin
-from free_claude_code.providers.openai_chat.transport import OpenAIChatTransport
+from oh_my_molik.providers.history_replay import replay_origin
+from oh_my_molik.providers.openai_chat.transport import OpenAIChatTransport
 from tests.providers.test_gemini_review_regressions import (
     CALL,
     GOOGLE_PROFILE,

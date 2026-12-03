@@ -2,8 +2,8 @@
 
 from collections.abc import AsyncIterator
 
-from free_claude_code.core.async_iterators import try_close_async_iterator
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.core.async_iterators import try_close_async_iterator
+from oh_my_molik.core.stream_output import StreamOutput
 
 
 class PacketFixtureStream(AsyncIterator[StreamOutput]):

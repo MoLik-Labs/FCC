@@ -5,16 +5,16 @@ from typing import Literal
 
 import pytest
 
-from free_claude_code.config.admin.custom_providers import CustomProviderMutation
-from free_claude_code.config.admin.persistence import prepare_admin_update
-from free_claude_code.config.admin.values import load_config_response
-from free_claude_code.config.custom_providers import CUSTOM_PROVIDERS_ENV
-from free_claude_code.config.loader import (
+from oh_my_molik.config.admin.custom_providers import CustomProviderMutation
+from oh_my_molik.config.admin.persistence import prepare_admin_update
+from oh_my_molik.config.admin.values import load_config_response
+from oh_my_molik.config.custom_providers import CUSTOM_PROVIDERS_ENV
+from oh_my_molik.config.loader import (
     ManagedConfigSnapshot,
     compose_settings_snapshot,
 )
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.runtime.diagnostics import settings_report
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.runtime.diagnostics import settings_report
 from tests.config.credential_support import credential_edit
 from tests.wire_payload import object_payload
 

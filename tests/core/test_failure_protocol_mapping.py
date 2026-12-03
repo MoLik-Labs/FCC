@@ -2,13 +2,13 @@
 
 import pytest
 
-from free_claude_code.core.anthropic.errors import (
+from oh_my_molik.core.anthropic.errors import (
     anthropic_error_type_for_failure,
     anthropic_failure_payload,
 )
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses.errors import (
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses.errors import (
     openai_error_type_for_failure,
     openai_failure_payload,
 )

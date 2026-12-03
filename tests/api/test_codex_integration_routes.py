@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.config.paths import codex_model_catalog_path
-from free_claude_code.config.settings import Settings
-from free_claude_code.harnesses import codex_integration
-from free_claude_code.runtime.application import ApplicationRuntime
+from oh_my_molik.config.paths import codex_model_catalog_path
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.harnesses import codex_integration
+from oh_my_molik.runtime.application import ApplicationRuntime
 from tests.api.support import create_test_app, runtime_for_app
 
 ROOT = "/admin/api/integrations/codex"

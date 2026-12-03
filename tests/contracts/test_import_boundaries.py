@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import override
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_PACKAGE_ROOT = _REPO_ROOT / "src" / "free_claude_code"
-_PACKAGE_NAME = "free_claude_code"
+_PACKAGE_ROOT = _REPO_ROOT / "src" / "oh_my_molik"
+_PACKAGE_NAME = "oh_my_molik"
 
 ALLOWED_PACKAGE_DEPENDENCIES: dict[str, set[str]] = {
     "config": {"core"},
@@ -34,15 +34,15 @@ ALLOWED_PACKAGE_DEPENDENCIES: dict[str, set[str]] = {
 
 IMPORT_EXCEPTIONS: dict[tuple[str, str], str] = {
     (
-        "free_claude_code.cli.doctor",
-        "free_claude_code.runtime.diagnostics",
+        "oh_my_molik.cli.doctor",
+        "oh_my_molik.runtime.diagnostics",
     ): (
         "Owner: installed diagnostic command. "
         "Reason: read-only report composition owns provider and harness inspection."
     ),
     (
-        "free_claude_code.cli.commands",
-        "free_claude_code.runtime.bootstrap",
+        "oh_my_molik.cli.commands",
+        "oh_my_molik.runtime.bootstrap",
     ): (
         "Owner: installed server command. "
         "Reason: the command delegates construction to the process composition root."
@@ -50,23 +50,23 @@ IMPORT_EXCEPTIONS: dict[tuple[str, str], str] = {
 }
 
 FACADE_ONLY_BOUNDARIES = {
-    "free_claude_code.application.model_fallback",
-    "free_claude_code.core.openai_responses",
-    "free_claude_code.messaging.delivery_failures",
-    "free_claude_code.messaging.trees",
-    "free_claude_code.providers.attempt_loop",
-    "free_claude_code.providers.failure_classification",
-    "free_claude_code.providers.openai_chat",
-    "free_claude_code.providers.recovery_policy",
-    "free_claude_code.providers.request_correction",
-    "free_claude_code.providers.stream_failure_resolution",
+    "oh_my_molik.application.model_fallback",
+    "oh_my_molik.core.openai_responses",
+    "oh_my_molik.messaging.delivery_failures",
+    "oh_my_molik.messaging.trees",
+    "oh_my_molik.providers.attempt_loop",
+    "oh_my_molik.providers.failure_classification",
+    "oh_my_molik.providers.openai_chat",
+    "oh_my_molik.providers.recovery_policy",
+    "oh_my_molik.providers.request_correction",
+    "oh_my_molik.providers.stream_failure_resolution",
 }
 
 DEFERRED_IMPORT_OWNERS = {
-    "librosa": "free_claude_code.messaging.transcription",
-    "torch": "free_claude_code.messaging.transcription",
-    "transformers": "free_claude_code.messaging.transcription",
-    "riva": "free_claude_code.providers.nvidia_nim.voice",
+    "librosa": "oh_my_molik.messaging.transcription",
+    "torch": "oh_my_molik.messaging.transcription",
+    "transformers": "oh_my_molik.messaging.transcription",
+    "riva": "oh_my_molik.providers.nvidia_nim.voice",
 }
 
 
@@ -145,14 +145,14 @@ class _ImportVisitor(ast.NodeVisitor):
 
 def test_api_configuration_access_goes_through_runtime() -> None:
     storage_modules = {
-        "free_claude_code.config.loader",
-        "free_claude_code.config.env_files",
-        "free_claude_code.config.env_migrations",
+        "oh_my_molik.config.loader",
+        "oh_my_molik.config.env_files",
+        "oh_my_molik.config.env_migrations",
     }
     offenders = [
         record.describe()
         for record in _scan_imports(_PACKAGE_ROOT)
-        if record.importer.startswith("free_claude_code.api.")
+        if record.importer.startswith("oh_my_molik.api.")
         and record.imported in storage_modules
     ]
     assert not offenders, (
@@ -539,16 +539,15 @@ def test_provider_backchannel_detector_reports_untyped_private_access(
 
 def test_legacy_first_party_import_detector_rejects_bare_owner_names() -> None:
     record = ImportRecord(
-        importer="free_claude_code.api.routes",
+        importer="oh_my_molik.api.routes",
         imported="core.anthropic",
-        path="free_claude_code/api/routes.py",
+        path="oh_my_molik/api/routes.py",
         line=7,
         inside_function=False,
     )
 
     assert _legacy_first_party_import_offenders([record], {"api", "core"}) == [
-        "free_claude_code/api/routes.py:7: "
-        "free_claude_code.api.routes -> core.anthropic"
+        "oh_my_molik/api/routes.py:7: oh_my_molik.api.routes -> core.anthropic"
     ]
 
 
@@ -755,8 +754,8 @@ def test_core_does_not_import_provider_transport_sdks() -> None:
         record.describe()
         for record in _scan_imports(_PACKAGE_ROOT)
         if (
-            record.importer == "free_claude_code.core"
-            or record.importer.startswith("free_claude_code.core.")
+            record.importer == "oh_my_molik.core"
+            or record.importer.startswith("oh_my_molik.core.")
         )
         and record.imported.split(".", 1)[0] in forbidden_roots
     ]
@@ -765,8 +764,8 @@ def test_core_does_not_import_provider_transport_sdks() -> None:
 
 
 def test_web_tool_workflow_has_no_http_adapter_owner() -> None:
-    former_owner = "free_claude_code.api.web_tools"
-    application_owner = "free_claude_code.application.web_tools"
+    former_owner = "oh_my_molik.api.web_tools"
+    application_owner = "oh_my_molik.application.web_tools"
     forbidden_clients = {"aiohttp", "httpx", "requests", "socket"}
     offenders = [
         record.describe()
@@ -837,8 +836,8 @@ def test_runtime_imports_without_loading_transcription_dependencies() -> None:
             "            raise ModuleNotFoundError(fullname)",
             "        return None",
             "sys.meta_path.insert(0, Blocker())",
-            "import free_claude_code.runtime.bootstrap",
-            "import free_claude_code.api.app",
+            "import oh_my_molik.runtime.bootstrap",
+            "import oh_my_molik.api.app",
         )
     )
 
@@ -853,13 +852,13 @@ def test_runtime_imports_without_loading_transcription_dependencies() -> None:
 
 
 def test_supported_messaging_facade_is_explicit() -> None:
-    import free_claude_code.messaging as facade
-    from free_claude_code.messaging.managed_protocols import (
+    import oh_my_molik.messaging as facade
+    from oh_my_molik.messaging.managed_protocols import (
         ManagedClaudeSessionManagerProtocol,
         ManagedClaudeSessionProtocol,
     )
-    from free_claude_code.messaging.models import IncomingMessage, MessageScope
-    from free_claude_code.messaging.platforms.ports import OutboundMessenger
+    from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+    from oh_my_molik.messaging.platforms.ports import OutboundMessenger
 
     expected = {
         "IncomingMessage": IncomingMessage,
@@ -874,7 +873,7 @@ def test_supported_messaging_facade_is_explicit() -> None:
 
 
 def test_message_tree_mutability_stays_behind_its_facade() -> None:
-    import free_claude_code.messaging.trees as facade
+    import oh_my_molik.messaging.trees as facade
 
     for internal_owner in {
         "MessageNode",

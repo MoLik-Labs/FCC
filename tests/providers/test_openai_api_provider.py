@@ -7,19 +7,19 @@ from typing import Any
 import httpx2
 import pytest
 
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import (
     parse_sse_text,
     text_content,
 )
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.openai_api.provider import OpenAIAPIProvider
-from free_claude_code.providers.runtime.config import build_provider_config
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.openai_api.provider import OpenAIAPIProvider
+from oh_my_molik.providers.runtime.config import build_provider_config
 from tests.providers.support import immediate_admission, make_provider_config
 from tests.wire_payload import decode_object, object_payload
 

@@ -10,9 +10,9 @@ import httpx2
 import pytest
 from openai import AsyncOpenAI
 
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.providers.opencode import create_opencode_provider
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.providers.opencode import create_opencode_provider
 from tests.api.support import create_test_app, provider_manager_for_app
 from tests.providers.support import immediate_admission, make_provider_config
 from tests.providers.test_opencode import (
@@ -89,9 +89,7 @@ async def wire_client(
             http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(generation)),
         )
 
-    with patch(
-        "free_claude_code.providers.openai_chat.client.AsyncOpenAI", side_effect=sdk
-    ):
+    with patch("oh_my_molik.providers.openai_chat.client.AsyncOpenAI", side_effect=sdk):
         provider = create_opencode_provider(
             provider_id,
             make_provider_config(

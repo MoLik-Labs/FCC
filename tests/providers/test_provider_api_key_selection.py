@@ -4,15 +4,15 @@ import asyncio
 
 import pytest
 
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.config.custom_providers import CustomProviderDefinition
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.settings import Settings
-from free_claude_code.providers.admission_policy import ProviderAdmissionLimits
-from free_claude_code.providers.admission_registry import ProviderAdmissionRegistry
-from free_claude_code.providers.groq import GroqProvider
-from free_claude_code.providers.runtime import ProviderRuntime
-from free_claude_code.providers.runtime.config import (
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.config.custom_providers import CustomProviderDefinition
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.providers.admission_policy import ProviderAdmissionLimits
+from oh_my_molik.providers.admission_registry import ProviderAdmissionRegistry
+from oh_my_molik.providers.groq import GroqProvider
+from oh_my_molik.providers.runtime import ProviderRuntime
+from oh_my_molik.providers.runtime.config import (
     build_custom_provider_config,
     build_provider_config,
 )

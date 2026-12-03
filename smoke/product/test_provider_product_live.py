@@ -5,13 +5,13 @@ from typing import Any
 import httpx
 import pytest
 
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.config.reasoning import ReasoningPreference
-from free_claude_code.core.anthropic.stream_contracts import (
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.config.reasoning import ReasoningPreference
+from oh_my_molik.core.anthropic.stream_contracts import (
     SSEEvent,
     parse_sse_lines,
 )
-from free_claude_code.core.history_replay import decode_replay, is_replay
+from oh_my_molik.core.history_replay import decode_replay, is_replay
 from smoke.lib.config import ProviderModel, SmokeConfig
 from smoke.lib.e2e import (
     ConversationDriver,

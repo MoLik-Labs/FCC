@@ -11,16 +11,16 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.pool import QueuePool
 
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.messaging.models import IncomingMessage, MessageScope
-from free_claude_code.messaging.trees import MessagingStorageError, TreeQueueManager
-from free_claude_code.messaging.trees.snapshot import TreeSnapshot
-from free_claude_code.messaging.trees.transitions import FailureResult, NodeClaim
-from free_claude_code.messaging.workflow import MessagingWorkflow
-from free_claude_code.runtime.code_sessions_sqlite import SQLiteCodeStore
-from free_claude_code.runtime.messaging_import import import_legacy
-from free_claude_code.runtime.messaging_sqlite import SQLiteMessagingStore
-from free_claude_code.runtime.sqlite_database import (
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+from oh_my_molik.messaging.trees import MessagingStorageError, TreeQueueManager
+from oh_my_molik.messaging.trees.snapshot import TreeSnapshot
+from oh_my_molik.messaging.trees.transitions import FailureResult, NodeClaim
+from oh_my_molik.messaging.workflow import MessagingWorkflow
+from oh_my_molik.runtime.code_sessions_sqlite import SQLiteCodeStore
+from oh_my_molik.runtime.messaging_import import import_legacy
+from oh_my_molik.runtime.messaging_sqlite import SQLiteMessagingStore
+from oh_my_molik.runtime.sqlite_database import (
     SQLiteDatabase,
     query_rows,
     required_column,
@@ -240,7 +240,7 @@ async def test_invalid_graph_and_invalid_log_entry_do_not_discard_good_records(
 async def test_failed_import_transaction_keeps_source_and_allows_retry(
     storage: SQLiteMessagingStore, tmp_path: Path
 ) -> None:
-    from free_claude_code.runtime.messaging_sqlite import write_tree
+    from oh_my_molik.runtime.messaging_sqlite import write_tree
 
     source = tmp_path / "sessions.json"
     source.write_text(
@@ -254,7 +254,7 @@ async def test_failed_import_transaction_keeps_source_and_allows_retry(
 
     with (
         patch(
-            "free_claude_code.runtime.messaging_import.write_tree",
+            "oh_my_molik.runtime.messaging_import.write_tree",
             side_effect=fail_second_tree,
         ),
         pytest.raises(sqlite3.OperationalError),
@@ -551,11 +551,11 @@ async def test_import_outer_failure_rolls_back_released_units(
 async def test_startup_partial_import_preserves_links_scopes_and_code(
     storage: SQLiteMessagingStore, tmp_path: Path, platform: str
 ) -> None:
-    from free_claude_code.application.code_sessions.models import CodeSession
-    from free_claude_code.config.settings import Settings
-    from free_claude_code.runtime.application import ApplicationRuntime
-    from free_claude_code.runtime.configuration import ConfigurationService
-    from free_claude_code.runtime.provider_manager import ProviderRuntimeManager
+    from oh_my_molik.application.code_sessions.models import CodeSession
+    from oh_my_molik.config.settings import Settings
+    from oh_my_molik.runtime.application import ApplicationRuntime
+    from oh_my_molik.runtime.configuration import ConfigurationService
+    from oh_my_molik.runtime.provider_manager import ProviderRuntimeManager
 
     code = SQLiteCodeStore(storage.database)
     await code.start()
@@ -610,7 +610,7 @@ async def test_startup_partial_import_preserves_links_scopes_and_code(
     )
     try:
         with patch(
-            "free_claude_code.runtime.messaging_service.messaging_state_dir_path",
+            "oh_my_molik.runtime.messaging_service.messaging_state_dir_path",
             return_value=str(tmp_path),
         ):
             await runtime._messaging._initialize_messaging_storage()
@@ -996,7 +996,7 @@ async def test_gated_tree_can_be_cleared_and_replaced_before_old_cleanup_finishe
     storage: SQLiteMessagingStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "free_claude_code.messaging.trees.manager.CANCEL_TASK_DRAIN_TIMEOUT_S", 0.01
+        "oh_my_molik.messaging.trees.manager.CANCEL_TASK_DRAIN_TIMEOUT_S", 0.01
     )
     faulted, cleanup_release = asyncio.Event(), asyncio.Event()
     new_started, new_release = asyncio.Event(), asyncio.Event()

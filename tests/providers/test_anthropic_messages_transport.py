@@ -8,26 +8,26 @@ from typing import override
 import httpx
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.response_collection import collect_response
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_delivery import current_stream_delivery
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.anthropic_messages.request_policy import (
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.response_collection import collect_response
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_delivery import current_stream_delivery
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.anthropic_messages.request_policy import (
     MessagesModelCapabilities,
 )
-from free_claude_code.providers.anthropic_messages.transport import (
+from oh_my_molik.providers.anthropic_messages.transport import (
     AnthropicMessagesTransport,
 )
-from free_claude_code.providers.endpoint_types import HttpEndpoint
-from free_claude_code.providers.http import maybe_await_aclose
+from oh_my_molik.providers.endpoint_types import HttpEndpoint
+from oh_my_molik.providers.http import maybe_await_aclose
 from tests.providers.support import immediate_admission
 from tests.wire_payload import decode_object, int_payload, object_array, object_payload
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from free_claude_code.harnesses.claude import build_claude_proxy_env
+from oh_my_molik.harnesses.claude import build_claude_proxy_env
 from smoke.lib.child_process import (
     cmd_fcc_server,
     run_captured_text,

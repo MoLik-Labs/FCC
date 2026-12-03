@@ -2,20 +2,20 @@ from unittest.mock import patch
 
 import pytest
 
-from free_claude_code.application.errors import UnknownProviderError
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.config.reasoning import ReasoningPreference
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.models import (
+from oh_my_molik.application.errors import UnknownProviderError
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.config.reasoning import ReasoningPreference
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.models import (
     Message,
     MessagesRequest,
     TokenCountRequest,
 )
-from free_claude_code.core.gateway_model_ids import desktop_model_id
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningControl, ReasoningEffort
+from oh_my_molik.core.gateway_model_ids import desktop_model_id
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningControl, ReasoningEffort
 
 
 @pytest.mark.parametrize(
@@ -553,7 +553,7 @@ def test_direct_gateway_route_preserves_original_and_deduplicates_canonical_targ
 
 
 def test_model_router_logs_mapping(settings: Settings) -> None:
-    with patch("free_claude_code.application.routing.logger.debug") as mock_log:
+    with patch("oh_my_molik.application.routing.logger.debug") as mock_log:
         ModelRouter(settings).resolve("claude-2.1")
 
     mock_log.assert_called()

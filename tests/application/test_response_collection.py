@@ -1,9 +1,9 @@
 import pytest
 
-from free_claude_code.application.response_collection import collect_response
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.stream_delivery import current_stream_delivery
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.application.response_collection import collect_response
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.stream_delivery import current_stream_delivery
+from oh_my_molik.core.stream_output import StreamOutput
 
 
 @pytest.mark.asyncio

@@ -6,21 +6,21 @@ from itertools import pairwise
 
 import pytest
 
-from free_claude_code.application.response_collection import WireProtocol
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.async_iterators import AsyncCloseable
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_delivery import (
+from oh_my_molik.application.response_collection import WireProtocol
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.async_iterators import AsyncCloseable
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_delivery import (
     StreamDeliveryState,
     bind_stream_delivery,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import ContinuationSeed
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.endpoint_types import EndpointContext
-from free_claude_code.providers.openai_chat.provider import OpenAIChatProvider
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import ContinuationSeed
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.endpoint_types import EndpointContext
+from oh_my_molik.providers.openai_chat.provider import OpenAIChatProvider
 from tests.api.test_delivered_stream_recovery import (
     after_text,
     public_text,

@@ -16,16 +16,16 @@ from loguru import logger
 if TYPE_CHECKING:
     from loguru import Message
 
-from free_claude_code.core.anthropic.passthrough import NativeMessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_delivery import (
+from oh_my_molik.core.anthropic.passthrough import NativeMessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_delivery import (
     StreamDeliveryState,
     bind_stream_delivery,
 )
-from free_claude_code.core.trace import TRACE_PAYLOAD_BINDING
-from free_claude_code.providers.anthropic.provider import AnthropicProvider
+from oh_my_molik.core.trace import TRACE_PAYLOAD_BINDING
+from oh_my_molik.providers.anthropic.provider import AnthropicProvider
 from tests.providers.test_anthropic_messages_transport import Wire, _events, _sse
 from tests.providers.test_anthropic_provider import native_body, provider
 from tests.wire_payload import object_payload

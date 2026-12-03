@@ -1,6 +1,6 @@
 import pytest
 
-from free_claude_code.config.loader import compose_settings_snapshot
+from oh_my_molik.config.loader import compose_settings_snapshot
 
 
 @pytest.mark.parametrize(

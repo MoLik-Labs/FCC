@@ -4,14 +4,14 @@ from unittest.mock import patch
 
 import pytest
 
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.config import loader
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.config.paths import config_lock_path
-from free_claude_code.core.interprocess_lock import InterprocessFileLock
-from free_claude_code.runtime.application import ApplicationRuntime
-from free_claude_code.runtime.configuration import ConfigurationService
-from free_claude_code.runtime.provider_manager import ProviderRuntimeManager
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.config import loader
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.config.paths import config_lock_path
+from oh_my_molik.core.interprocess_lock import InterprocessFileLock
+from oh_my_molik.runtime.application import ApplicationRuntime
+from oh_my_molik.runtime.configuration import ConfigurationService
+from oh_my_molik.runtime.provider_manager import ProviderRuntimeManager
 from tests.runtime.test_application_runtime import _settings
 
 

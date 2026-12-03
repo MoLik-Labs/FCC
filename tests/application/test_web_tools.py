@@ -6,16 +6,16 @@ from typing import override
 
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.execution import ProviderExecutor
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.application.web_tools.ports import WebFetchEgressPolicy
-from free_claude_code.application.web_tools.service import WebToolService
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.models import Message, MessagesRequest, Tool
-from free_claude_code.core.anthropic.tokens import TokenCounter
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.web_tools import WebFetchResult
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.execution import ProviderExecutor
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.application.web_tools.ports import WebFetchEgressPolicy
+from oh_my_molik.application.web_tools.service import WebToolService
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.models import Message, MessagesRequest, Tool
+from oh_my_molik.core.anthropic.tokens import TokenCounter
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.web_tools import WebFetchResult
 from tests.web_tools_support import StubWebToolsClient
 
 

@@ -6,18 +6,18 @@ import httpx
 import httpx2
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.custom_providers import CustomProviderDefinition
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic import MessagesRequest
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
-from free_claude_code.providers.admission import ProviderAdmissionController
-from free_claude_code.providers.custom import CustomProvider
-from free_claude_code.providers.runtime.config import build_custom_provider_config
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.custom_providers import CustomProviderDefinition
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic import MessagesRequest
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.providers.admission import ProviderAdmissionController
+from oh_my_molik.providers.custom import CustomProvider
+from oh_my_molik.providers.runtime.config import build_custom_provider_config
 from tests.providers.support import MockHandler, continuation_seed, mock_response
 from tests.wire_payload import array_payload, decode_object, int_payload, object_payload
 

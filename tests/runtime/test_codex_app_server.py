@@ -12,23 +12,23 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from typing_extensions import TypedDict
 
-from free_claude_code.application.code_sessions import CodeService
-from free_claude_code.application.code_sessions.models import (
+from oh_my_molik.application.code_sessions import CodeService
+from oh_my_molik.application.code_sessions.models import (
     CodeConflictError,
     CodeMode,
     CodeSession,
     CodeUnavailableError,
     HarnessEvent,
 )
-from free_claude_code.application.code_sessions.ports import EventSink
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.ports import ModelCatalogSnapshot, RequestRuntimePort
-from free_claude_code.config.paths import launcher_temp_dir_path
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.gateway_model_ids import no_thinking_gateway_model_id
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.runtime.code_sessions_sqlite import SQLiteCodeStore
-from free_claude_code.runtime.codex_app_server import (
+from oh_my_molik.application.code_sessions.ports import EventSink
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.ports import ModelCatalogSnapshot, RequestRuntimePort
+from oh_my_molik.config.paths import launcher_temp_dir_path
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.gateway_model_ids import no_thinking_gateway_model_id
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.runtime.code_sessions_sqlite import SQLiteCodeStore
+from oh_my_molik.runtime.codex_app_server import (
     CodexAppServer,
     CodexHarnessFactory,
 )

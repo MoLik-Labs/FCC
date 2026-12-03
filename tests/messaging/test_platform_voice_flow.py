@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from free_claude_code.messaging.models import IncomingMessage, MessageScope
-from free_claude_code.messaging.platforms.voice_flow import (
+from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+from oh_my_molik.messaging.platforms.voice_flow import (
     VOICE_DISABLED_MESSAGE,
     VOICE_TRANSCRIPTION_ERROR_MESSAGE,
     VoiceNoteFlow,
@@ -14,9 +14,9 @@ from free_claude_code.messaging.platforms.voice_flow import (
     audio_suffix_from_metadata,
     is_audio_metadata,
 )
-from free_claude_code.messaging.trees.runtime import MessageTree
-from free_claude_code.messaging.voice import PendingVoiceClaim, Transcriber
-from free_claude_code.messaging.workflow import MessagingWorkflow
+from oh_my_molik.messaging.trees.runtime import MessageTree
+from oh_my_molik.messaging.voice import PendingVoiceClaim, Transcriber
+from oh_my_molik.messaging.workflow import MessagingWorkflow
 from tests.fixture_types import IncomingMessageFactory
 
 VOICE_SCOPE = MessageScope(platform="telegram", chat_id="chat")
@@ -885,7 +885,7 @@ async def test_voice_flow_rejects_oversized_audio_before_transcription(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "free_claude_code.messaging.platforms.voice_flow.MAX_AUDIO_SIZE_BYTES",
+        "oh_my_molik.messaging.platforms.voice_flow.MAX_AUDIO_SIZE_BYTES",
         3,
     )
     flow, transcriber = _flow()

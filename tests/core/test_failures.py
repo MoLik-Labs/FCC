@@ -4,13 +4,13 @@ from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
 
 import pytest
 
-from free_claude_code.core.failures import (
+from oh_my_molik.core.failures import (
     ExecutionFailure,
     FailureKind,
     find_execution_failure,
 )
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_recovery import (
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_recovery import (
     SourceRecoverySnapshot,
     StreamFailureContext,
 )

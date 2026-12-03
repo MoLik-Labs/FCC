@@ -9,17 +9,17 @@ from typing import override
 import httpx
 import pytest
 
-from free_claude_code.application.errors import InvalidRequestError
-from free_claude_code.core.anthropic.passthrough import NativeMessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.async_iterators import AsyncCloseable
-from free_claude_code.core.failures import ExecutionFailure
-from free_claude_code.core.history_replay import ReplayRecord, encode_replay
-from free_claude_code.core.json_types import JsonObject, load_json_value
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_delivery import current_stream_delivery
-from free_claude_code.providers.anthropic.provider import AnthropicProvider
-from free_claude_code.providers.history_replay import replay_origin
+from oh_my_molik.application.errors import InvalidRequestError
+from oh_my_molik.core.anthropic.passthrough import NativeMessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.async_iterators import AsyncCloseable
+from oh_my_molik.core.failures import ExecutionFailure
+from oh_my_molik.core.history_replay import ReplayRecord, encode_replay
+from oh_my_molik.core.json_types import JsonObject, load_json_value
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_delivery import current_stream_delivery
+from oh_my_molik.providers.anthropic.provider import AnthropicProvider
+from oh_my_molik.providers.history_replay import replay_origin
 from tests.providers.test_anthropic_messages_transport import Wire, _events, _sse
 from tests.providers.test_anthropic_provider import native_body, provider
 from tests.wire_payload import decode_object, object_array, object_payload

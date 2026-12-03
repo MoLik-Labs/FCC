@@ -8,38 +8,38 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from free_claude_code.application.connected_accounts import (
+from oh_my_molik.application.connected_accounts import (
     ConnectedAccountState,
     ConnectedAccountStatus,
 )
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.admin.credentials import CredentialSubmission
-from free_claude_code.config.admin.persistence import PreparedAdminUpdate
-from free_claude_code.config.api_keys import normalize_api_keys
-from free_claude_code.config.loader import ManagedConfigSnapshot
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import ContinuationSeed
-from free_claude_code.messaging.command_context import StopOutcome
-from free_claude_code.messaging.platforms.ports import (
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.admin.credentials import CredentialSubmission
+from oh_my_molik.config.admin.persistence import PreparedAdminUpdate
+from oh_my_molik.config.api_keys import normalize_api_keys
+from oh_my_molik.config.loader import ManagedConfigSnapshot
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import ContinuationSeed
+from oh_my_molik.messaging.command_context import StopOutcome
+from oh_my_molik.messaging.platforms.ports import (
     InboundMessageHandler,
     MessagingPlatformComponents,
     MessagingStartupNotice,
 )
-from free_claude_code.providers.admission_registry import ProviderAdmissionRegistry
-from free_claude_code.providers.base import BaseProvider
-from free_claude_code.providers.credential_validation import (
+from oh_my_molik.providers.admission_registry import ProviderAdmissionRegistry
+from oh_my_molik.providers.base import BaseProvider
+from oh_my_molik.providers.credential_validation import (
     CredentialCheck,
     CredentialStatus,
 )
-from free_claude_code.providers.runtime import ProviderRuntime
-from free_claude_code.runtime.application import ApplicationRuntime
-from free_claude_code.runtime.configuration import ConfigurationService
-from free_claude_code.runtime.provider_manager import ProviderRuntimeManager
+from oh_my_molik.providers.runtime import ProviderRuntime
+from oh_my_molik.runtime.application import ApplicationRuntime
+from oh_my_molik.runtime.configuration import ConfigurationService
+from oh_my_molik.runtime.provider_manager import ProviderRuntimeManager
 from tests.providers.support import make_provider_config
 
 
@@ -566,7 +566,7 @@ async def test_credential_checks_gate_both_apply_paths(
             return_value=prepared,
         ),
         patch(
-            "free_claude_code.runtime.application.check_credentials",
+            "oh_my_molik.runtime.application.check_credentials",
             AsyncMock(return_value=checks),
         ) as check,
         patch.object(
@@ -613,7 +613,7 @@ async def test_cancelled_credential_check_never_commits(tmp_path: Path) -> None:
             return_value=prepared,
         ),
         patch(
-            "free_claude_code.runtime.application.check_credentials",
+            "oh_my_molik.runtime.application.check_credentials",
             AsyncMock(side_effect=asyncio.CancelledError),
         ),
         patch.object(runtime._configuration, "commit") as commit,
@@ -1029,7 +1029,7 @@ async def test_public_start_retries_transient_partial_messaging_cleanup() -> Non
     with (
         patch.object(manager, "start_model_list_refresh"),
         patch(
-            "free_claude_code.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
+            "oh_my_molik.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
             return_value=components,
         ),
         patch.object(
@@ -1097,7 +1097,7 @@ async def test_public_start_retains_persistently_unclean_partial_messaging_graph
     with (
         patch.object(manager, "start_model_list_refresh"),
         patch(
-            "free_claude_code.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
+            "oh_my_molik.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
             return_value=components,
         ),
         patch.object(
@@ -1146,7 +1146,7 @@ async def test_messaging_start_failure_is_nonfatal_after_complete_cleanup() -> N
 
     with (
         patch(
-            "free_claude_code.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
+            "oh_my_molik.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
             side_effect=RuntimeError("messaging unavailable"),
         ),
         patch.object(
@@ -1169,7 +1169,7 @@ async def test_messaging_start_failure_fails_closed_when_cleanup_is_incomplete()
 
     with (
         patch(
-            "free_claude_code.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
+            "oh_my_molik.runtime.messaging_service.messaging_platform_factory.create_messaging_components",
             side_effect=RuntimeError("messaging unavailable"),
         ),
         patch.object(
@@ -1199,7 +1199,7 @@ async def test_composition_records_runtime_before_workspace_setup() -> None:
 
     with (
         patch(
-            "free_claude_code.runtime.messaging_service.os.makedirs",
+            "oh_my_molik.runtime.messaging_service.os.makedirs",
             side_effect=OSError("workspace failed"),
         ),
         pytest.raises(OSError, match="workspace failed"),
@@ -1248,12 +1248,12 @@ async def test_composition_publishes_startup_notice_after_runtime_and_repair() -
 
     with (
         patch(
-            "free_claude_code.cli.managed.ManagedClaudeSessionManager",
+            "oh_my_molik.cli.managed.ManagedClaudeSessionManager",
             return_value=cli_manager,
         ) as manager_constructor,
         patch.object(runtime._messaging, "_messaging_store", AsyncMock()),
         patch(
-            "free_claude_code.messaging.workflow.MessagingWorkflow",
+            "oh_my_molik.messaging.workflow.MessagingWorkflow",
             return_value=workflow,
         ),
     ):
@@ -1282,7 +1282,7 @@ async def test_folder_picker_is_stopped_before_http_shutdown_drains(
 ) -> None:
     import uvicorn
 
-    from free_claude_code.cli.uvicorn_server import RuntimeServer
+    from oh_my_molik.cli.uvicorn_server import RuntimeServer
 
     runtime, _manager = _runtime_with_admin_provider(AdminModelProvider())
     started = asyncio.Event()

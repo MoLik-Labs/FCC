@@ -4,10 +4,10 @@ import httpx2
 import pytest
 from openai import BadRequestError
 
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.reasoning import ReasoningCapability, ReasoningPolicy
-from free_claude_code.providers.reasoning_compatibility import (
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.reasoning import ReasoningCapability, ReasoningPolicy
+from oh_my_molik.providers.reasoning_compatibility import (
     ReasoningCorrection,
     prepare_messages_reasoning,
 )

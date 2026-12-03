@@ -5,14 +5,14 @@ from collections.abc import Awaitable
 from pathlib import Path
 from unittest.mock import patch
 
-from free_claude_code.application.code_sessions import CodeService
-from free_claude_code.application.code_sessions.models import (
+from oh_my_molik.application.code_sessions import CodeService
+from oh_my_molik.application.code_sessions.models import (
     CodeItem,
     CodeRun,
     CodeSession,
 )
-from free_claude_code.runtime.code_sessions_sqlite import SQLiteCodeStore
-from free_claude_code.runtime.sqlite_database import SQLiteDatabase
+from oh_my_molik.runtime.code_sessions_sqlite import SQLiteCodeStore
+from oh_my_molik.runtime.sqlite_database import SQLiteDatabase
 from tests.code_sessions_support import FakeHarness
 
 

@@ -10,9 +10,9 @@ import pytest
 from copilot import CopilotClient, CopilotSession
 from copilot.rpc import Model, PermissionDecisionReject, ProviderEndpoint
 
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.providers.github_copilot import native_cli, sdk
-from free_claude_code.providers.github_copilot.types import (
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.providers.github_copilot import native_cli, sdk
+from oh_my_molik.providers.github_copilot.types import (
     CopilotEgress,
     CopilotUnavailable,
 )

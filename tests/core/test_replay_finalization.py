@@ -2,18 +2,18 @@
 
 import pytest
 
-from free_claude_code.api.stream_delivery import PublicResponseStream
-from free_claude_code.core.delivered_response import DeliveredResponse
-from free_claude_code.core.history_replay import (
+from oh_my_molik.api.stream_delivery import PublicResponseStream
+from oh_my_molik.core.delivered_response import DeliveredResponse
+from oh_my_molik.core.history_replay import (
     HistoryReplayError,
     decode_replay,
     encode_gemini_replay,
     encode_replay,
 )
-from free_claude_code.core.json_types import DecimalJsonObject
-from free_claude_code.core.replay_finalization import finalize_replay
-from free_claude_code.core.stream_delivery import StreamDeliveryState
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.core.json_types import DecimalJsonObject
+from oh_my_molik.core.replay_finalization import finalize_replay
+from oh_my_molik.core.stream_delivery import StreamDeliveryState
+from oh_my_molik.core.stream_output import StreamOutput
 from tests.core.test_gemini_continuation_records import recovered
 from tests.stream_packets import packets
 from tests.wire_payload import object_array, object_payload, string_payload

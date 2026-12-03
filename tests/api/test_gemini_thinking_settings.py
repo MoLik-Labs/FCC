@@ -4,10 +4,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.config.provider_catalog import GEMINI_DEFAULT_BASE
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.providers.gemini import GeminiProvider
+from oh_my_molik.config.provider_catalog import GEMINI_DEFAULT_BASE
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.providers.gemini import GeminiProvider
 from tests.api.support import create_test_app
 from tests.providers.support import immediate_admission, make_provider_config
 from tests.providers.test_gemini import _sse

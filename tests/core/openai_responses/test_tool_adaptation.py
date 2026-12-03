@@ -3,11 +3,11 @@ from typing import Any, cast
 
 import pytest
 
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses import (
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses import (
     OpenAIResponsesRequest,
     ResponsesConversionError,
     ResponsesStreamFailure,
@@ -15,7 +15,7 @@ from free_claude_code.core.openai_responses import (
     ResponsesToolPolicy,
     build_responses_chat_request,
 )
-from free_claude_code.providers.openai_responses.presentation import (
+from oh_my_molik.providers.openai_responses.presentation import (
     NativeResponsesPresenter,
 )
 from tests.wire_payload import array_payload, object_array, object_payload

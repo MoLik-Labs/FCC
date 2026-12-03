@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-from free_claude_code.messaging.models import MessageScope
-from free_claude_code.messaging.voice import (
+from oh_my_molik.messaging.models import MessageScope
+from oh_my_molik.messaging.voice import (
     PendingVoiceClaim,
     PendingVoiceRegistry,
     VoiceCancellationResult,

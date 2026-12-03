@@ -9,11 +9,11 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
-from free_claude_code.config import env_migrations, paths
-from free_claude_code.config.env_migrations import atomic_write_managed_config
-from free_claude_code.config.loader import ManagedConfigStore
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.json_types import JsonObject
+from oh_my_molik.config import env_migrations, paths
+from oh_my_molik.config.env_migrations import atomic_write_managed_config
+from oh_my_molik.config.loader import ManagedConfigStore
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.json_types import JsonObject
 from smoke.lib import child_process
 from smoke.lib import e2e as smoke_e2e
 from smoke.lib import http as smoke_http

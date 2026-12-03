@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from free_claude_code.messaging.models import IncomingMessage, MessageScope
-from free_claude_code.messaging.trees import (
+from oh_my_molik.messaging.models import IncomingMessage, MessageScope
+from oh_my_molik.messaging.trees import (
     ConversationSnapshot,
     MessageState,
     NodeClaim,

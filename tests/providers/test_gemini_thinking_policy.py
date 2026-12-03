@@ -5,12 +5,12 @@ from copy import deepcopy
 import httpx
 import pytest
 
-from free_claude_code.config.provider_catalog import GEMINI_DEFAULT_BASE
-from free_claude_code.core.gemini.models import ThinkingConfig
-from free_claude_code.core.gemini.native_request import apply_reasoning
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
-from free_claude_code.providers.gemini import GeminiProvider
+from oh_my_molik.config.provider_catalog import GEMINI_DEFAULT_BASE
+from oh_my_molik.core.gemini.models import ThinkingConfig
+from oh_my_molik.core.gemini.native_request import apply_reasoning
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.providers.gemini import GeminiProvider
 from tests.providers.support import (
     immediate_admission,
     make_provider_config,

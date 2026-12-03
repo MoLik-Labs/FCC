@@ -3,11 +3,11 @@
 from typing import override
 from unittest.mock import MagicMock
 
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.core.anthropic.models import Message, MessagesRequest
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.core.anthropic.models import Message, MessagesRequest
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.reasoning import DEFAULT_REASONING_POLICY, ReasoningPolicy
+from oh_my_molik.providers.openai_chat import (
     NO_REASONING,
     OpenAIChatBehavior,
     OpenAIChatProfile,

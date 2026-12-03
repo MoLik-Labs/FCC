@@ -13,37 +13,37 @@ from loguru import logger
 if TYPE_CHECKING:
     from loguru import Message
 
-from free_claude_code.core.continuation_request import ContinuationRequest
-from free_claude_code.core.diagnostics import attach_upstream_error_body
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_delivery import (
+from oh_my_molik.core.continuation_request import ContinuationRequest
+from oh_my_molik.core.diagnostics import attach_upstream_error_body
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_delivery import (
     StreamDeliveryState,
     bind_stream_delivery,
 )
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import (
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import (
     ContinuationSeed,
     DeliveredPrefix,
     SourceRecoverySnapshot,
     StreamFailureContext,
 )
-from free_claude_code.core.trace import TRACE_PAYLOAD_BINDING
-from free_claude_code.providers.admission import (
+from oh_my_molik.core.trace import TRACE_PAYLOAD_BINDING
+from oh_my_molik.providers.admission import (
     ProviderExecution,
     ProviderOperationKind,
 )
-from free_claude_code.providers.attempt_loop import (
+from oh_my_molik.providers.attempt_loop import (
     AttemptContext,
     AttemptPlan,
     FailureReporting,
     TransportAttempt,
     run_attempts,
 )
-from free_claude_code.providers.attempt_loop import loop as loop_module
-from free_claude_code.providers.continuation import PublicRecovery
-from free_claude_code.providers.http import ProviderAttemptScope
-from free_claude_code.providers.request_correction import (
+from oh_my_molik.providers.attempt_loop import loop as loop_module
+from oh_my_molik.providers.continuation import PublicRecovery
+from oh_my_molik.providers.http import ProviderAttemptScope
+from oh_my_molik.providers.request_correction import (
     CorrectionStep,
     Proposal,
     Rejection,

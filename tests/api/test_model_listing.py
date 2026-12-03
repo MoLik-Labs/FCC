@@ -4,14 +4,14 @@ import pytest
 from fastapi.applications import FastAPI
 from fastapi.testclient import TestClient
 
-from free_claude_code.api.dependencies import app_services
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.config.api_keys import normalize_api_keys
-from free_claude_code.config.custom_providers import CustomProviderDefinition
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.model_capabilities import ModelInputModality
+from oh_my_molik.api.dependencies import app_services
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.config.api_keys import normalize_api_keys
+from oh_my_molik.config.custom_providers import CustomProviderDefinition
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.model_capabilities import ModelInputModality
 from tests.api.support import create_test_app, provider_manager_for_app
 from tests.wire_payload import (
     array_payload,
@@ -91,9 +91,9 @@ def test_claude_shortcuts_are_exactly_four_current_versions_and_route_by_tier(
 
 @pytest.mark.parametrize("view", ["messages", "responses"])
 def test_context_fallback_round_trip_preserves_reported_capabilities(view: str) -> None:
-    from free_claude_code.application.model_catalog import read_model_catalog
-    from free_claude_code.cli.launchers.catalog_http import model_catalog_from_response
-    from free_claude_code.cli.launchers.opencode_config import build_opencode_config
+    from oh_my_molik.application.model_catalog import read_model_catalog
+    from oh_my_molik.cli.launchers.catalog_http import model_catalog_from_response
+    from oh_my_molik.cli.launchers.opencode_config import build_opencode_config
 
     app = create_test_app(_settings(model_opus=None))
     manager = provider_manager_for_app(app)
@@ -649,7 +649,7 @@ def test_muse_limits_are_complete_without_changing_reported_capabilities(
     expected_context: int,
     expected_output: int,
 ) -> None:
-    from free_claude_code.application.model_catalog import read_model_catalog
+    from oh_my_molik.application.model_catalog import read_model_catalog
 
     app = create_test_app(_settings(model_opus=None, model_haiku=None))
     manager = provider_manager_for_app(app)
@@ -696,8 +696,8 @@ def test_unknown_model_view_is_rejected() -> None:
 def test_real_json_catalog_agrees_with_application_identity_and_known_metadata(
     view: str,
 ) -> None:
-    from free_claude_code.application.model_catalog import read_model_catalog
-    from free_claude_code.cli.launchers.catalog_http import model_catalog_from_response
+    from oh_my_molik.application.model_catalog import read_model_catalog
+    from oh_my_molik.cli.launchers.catalog_http import model_catalog_from_response
 
     app = create_test_app(
         _settings(model="open_router/Zulu", model_opus=None, model_haiku=None)

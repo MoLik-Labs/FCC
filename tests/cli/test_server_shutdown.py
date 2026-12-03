@@ -8,11 +8,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from free_claude_code.cli import commands
-from free_claude_code.config.settings import Settings
-from free_claude_code.runtime.application import RestartCallback
-from free_claude_code.runtime.asgi import RuntimeASGIApp
-from free_claude_code.runtime.bootstrap import build_asgi_app
+from oh_my_molik.cli import commands
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.runtime.application import RestartCallback
+from oh_my_molik.runtime.asgi import RuntimeASGIApp
+from oh_my_molik.runtime.bootstrap import build_asgi_app
 from tests.wire_payload import object_payload, response_object
 
 
@@ -56,10 +56,10 @@ async def test_supervisor_drains_admin_event_feed_without_forced_cancellation(
         return None
 
     monkeypatch.setattr(
-        "free_claude_code.runtime.bootstrap.configure_logging",
+        "oh_my_molik.runtime.bootstrap.configure_logging",
         callback,
     )
-    monkeypatch.setattr("free_claude_code.runtime.bootstrap.build_asgi_app", create_app)
+    monkeypatch.setattr("oh_my_molik.runtime.bootstrap.build_asgi_app", create_app)
     monkeypatch.setattr(commands, "kill_all_best_effort", lambda: None)
     monkeypatch.setattr(commands, "SERVER_GRACEFUL_SHUTDOWN_SECONDS", 0.2)
     supervisor = commands.ServerSupervisor(console_logging=False)

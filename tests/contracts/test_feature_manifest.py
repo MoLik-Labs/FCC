@@ -1,27 +1,27 @@
 import re
 from pathlib import Path
 
-from free_claude_code.config.provider_catalog import PROVIDER_CATALOG
-from free_claude_code.messaging.platforms.factory import create_messaging_components
-from free_claude_code.providers.base import BaseProvider
-from free_claude_code.providers.cloudflare import CloudflareProvider
-from free_claude_code.providers.deepseek import DeepSeekProvider
-from free_claude_code.providers.gemini import GeminiProvider
-from free_claude_code.providers.github_copilot.provider import GitHubCopilotProvider
-from free_claude_code.providers.groq import GroqProvider
-from free_claude_code.providers.kilo import KiloProvider
-from free_claude_code.providers.lmstudio import LMStudioProvider
-from free_claude_code.providers.mistral import MistralProvider
-from free_claude_code.providers.nvidia_nim import NvidiaNimProvider
-from free_claude_code.providers.open_router import OpenRouterProvider
-from free_claude_code.providers.openai_api import OpenAIAPIProvider
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.config.provider_catalog import PROVIDER_CATALOG
+from oh_my_molik.messaging.platforms.factory import create_messaging_components
+from oh_my_molik.providers.base import BaseProvider
+from oh_my_molik.providers.cloudflare import CloudflareProvider
+from oh_my_molik.providers.deepseek import DeepSeekProvider
+from oh_my_molik.providers.gemini import GeminiProvider
+from oh_my_molik.providers.github_copilot.provider import GitHubCopilotProvider
+from oh_my_molik.providers.groq import GroqProvider
+from oh_my_molik.providers.kilo import KiloProvider
+from oh_my_molik.providers.lmstudio import LMStudioProvider
+from oh_my_molik.providers.mistral import MistralProvider
+from oh_my_molik.providers.nvidia_nim import NvidiaNimProvider
+from oh_my_molik.providers.open_router import OpenRouterProvider
+from oh_my_molik.providers.openai_api import OpenAIAPIProvider
+from oh_my_molik.providers.openai_chat import (
     OPENAI_CHAT_PROFILES,
     OpenAIChatProvider,
 )
-from free_claude_code.providers.openai_codex.provider import OpenAICodexProvider
-from free_claude_code.providers.opencode import OpenCodeProvider
-from free_claude_code.providers.vertex import VertexProvider
+from oh_my_molik.providers.openai_codex.provider import OpenAICodexProvider
+from oh_my_molik.providers.opencode import OpenCodeProvider
+from oh_my_molik.providers.vertex import VertexProvider
 from smoke.features import FEATURE_INVENTORY
 
 
@@ -65,8 +65,8 @@ def test_product_coverage_is_not_satisfied_by_prereq_probes() -> None:
 
 
 def test_provider_and_platform_registries_include_builtins() -> None:
-    from free_claude_code.providers.alibaba_cloud import AlibabaCloudProvider
-    from free_claude_code.providers.anthropic import AnthropicProvider
+    from oh_my_molik.providers.alibaba_cloud import AlibabaCloudProvider
+    from oh_my_molik.providers.anthropic import AnthropicProvider
 
     specialized_provider_classes = {
         "alibaba_cloud": AlibabaCloudProvider,

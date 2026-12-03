@@ -7,15 +7,15 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from free_claude_code.api.generation_paths import generation_api
-from free_claude_code.cli.uvicorn_server import (
+from oh_my_molik.api.generation_paths import generation_api
+from oh_my_molik.cli.uvicorn_server import (
     QueryCredentialFilter,
     uvicorn_log_config,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.gemini.models import GeminiRequest
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.gemini.models import GeminiRequest
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.stream_output import StreamOutput
 from tests.api.support import create_test_app, provider_manager_for_app
 from tests.wire_payload import object_array, object_payload, response_object
 

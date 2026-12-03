@@ -5,16 +5,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from free_claude_code.config.api_keys import api_key_values, normalize_api_keys
-from free_claude_code.config.loader import clear_settings_cache, get_settings
-from free_claude_code.config.model_refs import parse_model_name, parse_provider_type
-from free_claude_code.config.provider_catalog import (
+from oh_my_molik.config.api_keys import api_key_values, normalize_api_keys
+from oh_my_molik.config.loader import clear_settings_cache, get_settings
+from oh_my_molik.config.model_refs import parse_model_name, parse_provider_type
+from oh_my_molik.config.provider_catalog import (
     PROVIDER_CATALOG,
     SUPPORTED_PROVIDER_IDS,
     ProviderAuthKind,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.providers.runtime.config import has_provider_configuration
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.providers.runtime.config import has_provider_configuration
 
 DEFAULT_TARGETS = frozenset(
     {

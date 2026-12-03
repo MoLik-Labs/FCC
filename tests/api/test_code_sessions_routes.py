@@ -8,10 +8,10 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from free_claude_code.api.dependencies import app_services
-from free_claude_code.application.code_sessions import CodeService
-from free_claude_code.application.errors import ApplicationUnavailableError
-from free_claude_code.runtime.code_sessions_sqlite import SQLiteCodeStore
+from oh_my_molik.api.dependencies import app_services
+from oh_my_molik.application.code_sessions import CodeService
+from oh_my_molik.application.errors import ApplicationUnavailableError
+from oh_my_molik.runtime.code_sessions_sqlite import SQLiteCodeStore
 from tests.api.support import create_test_app, runtime_for_app
 from tests.code_sessions_support import CodexPackets, FakeHarness, close_code_database
 from tests.fixture_types import DatabaseFactory
@@ -266,7 +266,7 @@ async def test_code_routes_accept_tunnel_clients(
     code_api: tuple[httpx.AsyncClient, CodeService, FakeHarness, Path, FastAPI],
     headers: dict[str, str],
 ) -> None:
-    from free_claude_code.api.code_sessions_routes import router as code_router
+    from oh_my_molik.api.code_sessions_routes import router as code_router
 
     client, _, harness, _, _ = code_api
     for path in (

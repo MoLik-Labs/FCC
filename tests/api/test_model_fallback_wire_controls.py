@@ -8,23 +8,23 @@ import httpx2
 import pytest
 from fastapi.responses import JSONResponse
 
-from free_claude_code.api.handlers import MessagesHandler
-from free_claude_code.application.execution import ProviderExecutor
-from free_claude_code.application.response_collection import (
+from oh_my_molik.api.handlers import MessagesHandler
+from oh_my_molik.application.execution import ProviderExecutor
+from oh_my_molik.application.response_collection import (
     WireProtocol,
     collect_response,
 )
-from free_claude_code.application.routing import ModelRouter
-from free_claude_code.config.reasoning import (
+from oh_my_molik.application.routing import ModelRouter
+from oh_my_molik.config.reasoning import (
     FALLBACK_REASONING_PREFERENCES,
     ReasoningPreference,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.providers.custom import CustomProvider
-from free_claude_code.providers.runtime.config import build_custom_provider_config
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.providers.custom import CustomProvider
+from oh_my_molik.providers.runtime.config import build_custom_provider_config
 from tests.api.model_fallback_support import (
     ControlledFallbackProvider,
     execution_failure,

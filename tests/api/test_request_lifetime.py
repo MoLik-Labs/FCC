@@ -8,28 +8,28 @@ from typing import cast
 import pytest
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from free_claude_code.api.app import create_app
-from free_claude_code.api.ports import AdminRuntimePort, ApiServices
-from free_claude_code.api.request_lifetime import (
+from oh_my_molik.api.app import create_app
+from oh_my_molik.api.ports import AdminRuntimePort, ApiServices
+from oh_my_molik.api.request_lifetime import (
     ClientRequestLifetimeMiddleware,
 )
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.ports import (
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.ports import (
     ProviderPort,
     RequestRuntimeLease,
     RequestRuntimePort,
     TaskController,
 )
-from free_claude_code.config.settings import Settings
-from free_claude_code.core.anthropic import MessagesRequest
-from free_claude_code.core.anthropic.streaming import format_sse_event
-from free_claude_code.core.gemini import GeminiRequest
-from free_claude_code.core.gemini.response import GeminiOutput
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.core.stream_recovery import ContinuationSeed
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.core.anthropic import MessagesRequest
+from oh_my_molik.core.anthropic.streaming import format_sse_event
+from oh_my_molik.core.gemini import GeminiRequest
+from oh_my_molik.core.gemini.response import GeminiOutput
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.core.stream_recovery import ContinuationSeed
 from tests.web_tools_support import StubWebToolsClient
 
 

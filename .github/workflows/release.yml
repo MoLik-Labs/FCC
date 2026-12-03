@@ -5,8 +5,8 @@
 # window and workflow artifacts older than a day.
 #
 # Assets per release:
-#   - free-claude-code sdist + wheel (the FCC integration layer, installable
-#     with uv/pip on every supported OS)
+#   - oh-my-molik sdist + wheel (the gateway package; the fcc-* launcher
+#     commands remain the FCC integration layer)
 #   - fcc-desktop macOS launcher binaries (arm64, x86_64)
 #   - oh-my-molik native CLI archives for Linux (x86_64 gnu + musl, aarch64
 #     gnu + musl), macOS (arm64, x86_64) and Windows (x86_64, aarch64)
@@ -126,7 +126,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           mkdir -p dist extra
-          export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE="$VERSION"
+          export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK="$VERSION"
           export SETUPTOOLS_SCM_PRETEND_VERSION="$VERSION"
           UV_PYTHON="$CI_PYTHON" uv build --no-sources --out-dir dist
           cp scripts/install.sh scripts/install.ps1 extra/
@@ -272,7 +272,7 @@ jobs:
           image="ghcr.io/$(printf '%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')"
           docker buildx create --use --name omm-builder
           docker buildx build --push \
-            --build-arg "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FREE_CLAUDE_CODE=$VERSION" \
+            --build-arg "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OH_MY_MOLIK=$VERSION" \
             -t "$image:v$VERSION" \
             -t "$image:latest" \
             -t "$image:sha-${GITHUB_SHA::7}" \

@@ -1,15 +1,15 @@
 from dataclasses import replace
 
-from free_claude_code.application.model_catalog import (
+from oh_my_molik.application.model_catalog import (
     CatalogModel,
     catalog_wire_slug_for_ref,
     read_model_catalog,
 )
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.application.ports import ModelCatalogSnapshot
-from free_claude_code.config.custom_providers import CustomProviderDefinition
-from free_claude_code.config.model_refs import ModelFallback
-from free_claude_code.config.settings import Settings
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.application.ports import ModelCatalogSnapshot
+from oh_my_molik.config.custom_providers import CustomProviderDefinition
+from oh_my_molik.config.model_refs import ModelFallback
+from oh_my_molik.config.settings import Settings
 
 
 def test_custom_display_names_sort_as_labels_without_changing_model_identity() -> None:

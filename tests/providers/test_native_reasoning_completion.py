@@ -9,34 +9,34 @@ from typing import override
 import httpx2
 import pytest
 
-from free_claude_code.application.response_collection import WireProtocol
-from free_claude_code.core.anthropic import ReasoningReplayMode
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.failures import ExecutionFailure, FailureKind
-from free_claude_code.core.history_replay import ReplayOrigin, decode_replay
-from free_claude_code.core.json_types import JsonObject, JsonValue
-from free_claude_code.core.openai_responses.chat_request import (
+from oh_my_molik.application.response_collection import WireProtocol
+from oh_my_molik.core.anthropic import ReasoningReplayMode
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.failures import ExecutionFailure, FailureKind
+from oh_my_molik.core.history_replay import ReplayOrigin, decode_replay
+from oh_my_molik.core.json_types import JsonObject, JsonValue
+from oh_my_molik.core.openai_responses.chat_request import (
     build_responses_chat_request,
 )
-from free_claude_code.core.openai_responses.models import OpenAIResponsesRequest
-from free_claude_code.core.openai_responses.provider_input import (
+from oh_my_molik.core.openai_responses.models import OpenAIResponsesRequest
+from oh_my_molik.core.openai_responses.provider_input import (
     build_responses_provider_request,
 )
-from free_claude_code.core.openai_responses.provider_stream import (
+from oh_my_molik.core.openai_responses.provider_stream import (
     ResponsesProviderStream,
 )
-from free_claude_code.core.reasoning import ReasoningPolicy
-from free_claude_code.core.stream_output import StreamOutput
-from free_claude_code.providers.google_openai import GoogleOpenAIProvider
-from free_claude_code.providers.openai_chat.provider import OpenAIChatProvider
-from free_claude_code.providers.openai_chat.reasoning_details import (
+from oh_my_molik.core.reasoning import ReasoningPolicy
+from oh_my_molik.core.stream_output import StreamOutput
+from oh_my_molik.providers.google_openai import GoogleOpenAIProvider
+from oh_my_molik.providers.openai_chat.provider import OpenAIChatProvider
+from oh_my_molik.providers.openai_chat.reasoning_details import (
     StructuredReasoningStream,
 )
-from free_claude_code.providers.openai_chat.stream_output import (
+from oh_my_molik.providers.openai_chat.stream_output import (
     AnthropicChatStreamOutput,
 )
-from free_claude_code.providers.vertex.client import _PROFILE as GOOGLE_PROFILE
+from oh_my_molik.providers.vertex.client import _PROFILE as GOOGLE_PROFILE
 from tests.api.test_hidden_stream_retries import delivered
 from tests.providers.support import immediate_admission, make_provider_config
 from tests.providers.test_history_transports import (

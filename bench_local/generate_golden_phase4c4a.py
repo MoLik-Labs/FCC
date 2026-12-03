@@ -23,8 +23,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import openai
-from httpx2 import Request, Response
-
 from free_claude_code.providers.openai_chat.base_url import openai_v1_base_url
 from free_claude_code.providers.openai_chat.extra_body import (
     validate_extra_body_does_not_override_canonical_fields,
@@ -45,6 +43,7 @@ from free_claude_code.providers.openai_chat.usage import (
     request_stream_usage,
     usage_int,
 )
+from httpx2 import Request, Response
 
 OUTPUT = Path("gocore/testdata/golden_openaichat4c4a.json")
 

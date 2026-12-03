@@ -8,9 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from free_claude_code.config import paths
-from free_claude_code.config.env_migrations import atomic_write_managed_config
-from free_claude_code.config.loader import ManagedConfigStore
+from oh_my_molik.config import paths
+from oh_my_molik.config.env_migrations import atomic_write_managed_config
+from oh_my_molik.config.loader import ManagedConfigStore
 
 _CONFIG_DIR = "FCC_SMOKE_CONFIG_DIR"
 _SOURCE_DIR = "FCC_SMOKE_SOURCE_CONFIG_DIR"
@@ -73,6 +73,6 @@ def serve() -> None:
                 )
             )
 
-        from free_claude_code.cli.entrypoints import serve as run_server
+        from oh_my_molik.cli.entrypoints import serve as run_server
 
         run_server()

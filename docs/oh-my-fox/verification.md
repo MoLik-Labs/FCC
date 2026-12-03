@@ -223,7 +223,7 @@ sandbox, live-provider behavior or performance.
 Repository-wide strict Pyrefly originally reported 330 diagnostics, all in 18
 historical `bench_local` golden/benchmark generators; `src`, `tests` and `e2e`
 were already clean. Several generators import APIs removed from the current
-Python package (for example `free_claude_code.api.tool_call_buffer`), so they
+Python package (for example `oh_my_molik.api.tool_call_buffer`), so they
 cannot run or be regenerated safely. `pyproject.toml` therefore excludes
 `bench_local` via `project-excludes` with the rationale recorded in the file,
 and the repository-wide gate now passes with 0 diagnostics. This is a

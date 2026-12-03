@@ -5,13 +5,13 @@ from copy import deepcopy
 
 import pytest
 
-from free_claude_code.api.response_streams import (
+from oh_my_molik.api.response_streams import (
     openai_responses_sse_streaming_response,
 )
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
-from free_claude_code.core.json_types import JsonObject
-from free_claude_code.core.openai_responses import ResponsesToolPolicy
-from free_claude_code.core.stream_output import StreamOutput
+from oh_my_molik.core.anthropic.stream_contracts import parse_sse_text
+from oh_my_molik.core.json_types import JsonObject
+from oh_my_molik.core.openai_responses import ResponsesToolPolicy
+from oh_my_molik.core.stream_output import StreamOutput
 from tests.api.test_delivered_stream_recovery import public_text, text_events
 from tests.api.test_midstream_model_fallback import delivered_candidates
 from tests.api.test_response_streams import _json_error

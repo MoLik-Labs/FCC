@@ -1,6 +1,6 @@
 """Safe connected-account capabilities preserve provider identity semantics."""
 
-from free_claude_code.application.connected_accounts import (
+from oh_my_molik.application.connected_accounts import (
     ConnectedAccountLoginMode,
     ConnectedAccountState,
     ConnectedAccountStatus,

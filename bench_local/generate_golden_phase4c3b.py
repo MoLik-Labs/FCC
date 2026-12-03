@@ -12,7 +12,6 @@ import json
 from pathlib import Path
 
 import httpx2
-
 from free_claude_code.providers import admission
 from free_claude_code.providers.admission import (
     ProviderAdmissionController,

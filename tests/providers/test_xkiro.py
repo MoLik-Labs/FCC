@@ -11,16 +11,16 @@ import pytest
 import pytest_asyncio
 from openai import AsyncOpenAI
 
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
-from free_claude_code.config.provider_catalog import XKIRO_DEFAULT_BASE
-from free_claude_code.core.anthropic.models import MessagesRequest
-from free_claude_code.core.json_types import JsonObject, JsonValue, load_json_value
-from free_claude_code.core.model_capabilities import ModelInputModality
-from free_claude_code.core.openai_responses import OpenAIResponsesRequest
-from free_claude_code.core.reasoning import ReasoningEffort, ReasoningPolicy
-from free_claude_code.providers.model_listing import ModelListResponseError
-from free_claude_code.providers.openai_chat import (
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.constants import ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS
+from oh_my_molik.config.provider_catalog import XKIRO_DEFAULT_BASE
+from oh_my_molik.core.anthropic.models import MessagesRequest
+from oh_my_molik.core.json_types import JsonObject, JsonValue, load_json_value
+from oh_my_molik.core.model_capabilities import ModelInputModality
+from oh_my_molik.core.openai_responses import OpenAIResponsesRequest
+from oh_my_molik.core.reasoning import ReasoningEffort, ReasoningPolicy
+from oh_my_molik.providers.model_listing import ModelListResponseError
+from oh_my_molik.providers.openai_chat import (
     OPENAI_CHAT_PROFILES,
     OpenAIChatProvider,
 )

@@ -2,15 +2,15 @@ import asyncio
 
 import pytest
 
-from free_claude_code.application.model_catalog import read_model_catalog
-from free_claude_code.application.model_metadata import ProviderModelInfo
-from free_claude_code.config.custom_providers import CustomProviderDefinition
-from free_claude_code.config.settings import Settings
-from free_claude_code.providers.admission_policy import ProviderAdmissionLimits
-from free_claude_code.providers.admission_registry import ProviderAdmissionRegistry
-from free_claude_code.providers.custom import CustomProvider
-from free_claude_code.providers.runtime import ProviderRuntime
-from free_claude_code.runtime.provider_manager import ProviderRuntimeManager
+from oh_my_molik.application.model_catalog import read_model_catalog
+from oh_my_molik.application.model_metadata import ProviderModelInfo
+from oh_my_molik.config.custom_providers import CustomProviderDefinition
+from oh_my_molik.config.settings import Settings
+from oh_my_molik.providers.admission_policy import ProviderAdmissionLimits
+from oh_my_molik.providers.admission_registry import ProviderAdmissionRegistry
+from oh_my_molik.providers.custom import CustomProvider
+from oh_my_molik.providers.runtime import ProviderRuntime
+from oh_my_molik.runtime.provider_manager import ProviderRuntimeManager
 from tests.runtime.test_provider_manager import FakeRuntime, RuntimeFactory
 
 pytestmark = pytest.mark.asyncio
