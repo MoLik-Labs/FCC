@@ -942,13 +942,13 @@ mod exec_caps {
                 libc::BPF_JUMP(
                     (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     libc::SYS_socket as libc::__u32,
+                    2,
                     0,
-                    1,
                 ),
                 libc::BPF_JUMP(
                     (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     libc::SYS_socketpair as libc::__u32,
-                    0,
+                    1,
                     0,
                 ),
                 libc::BPF_STMT(
@@ -1031,13 +1031,9 @@ mod exec_caps {
             let flags = libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWNET;
             if unsafe { libc::unshare(flags) } != 0 {
                 // Hardened hosts refuse unprivileged user namespaces; the
-                // socket filter denies the families directly instead, and a
-                // refusal there still fails the spawn.
-                let label = concat!(
-                    "oh-my-molik: network namespaces refused, ",
-                    "denying sockets by filter\n"
-                );
-                let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
+                // socket filter denies the families directly instead. The
+                // switch is silent so the child keeps a clean stderr, and a
+                // refusal to install the filter still fails the spawn.
                 socket_filter()?;
                 return Ok(());
             }
