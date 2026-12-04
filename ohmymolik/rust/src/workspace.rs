@@ -880,7 +880,7 @@ mod exec_caps {
             if unsafe { libc::unshare(flags) } != 0 {
                 let raw = io::Error::last_os_error();
                 let label = concat!("oh-my-molik: network isolation refused: ", "unshare\n");
-                let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
                 return Err(raw);
             }
             // Map the original ids 1:1 so the workspace stays accessible;
@@ -914,7 +914,7 @@ mod exec_caps {
             let status = unsafe { sandbox_init(profile.as_ptr().cast(), 0, &mut error) };
             if status != 0 {
                 let label = "oh-my-molik: network isolation refused: seatbelt\n";
-                let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
                 if !error.is_null() {
                     unsafe { sandbox_free_error(error) };
                 }
