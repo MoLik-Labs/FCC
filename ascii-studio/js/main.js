@@ -119,6 +119,8 @@ function runBoot() {
     boot.classList.add('done');
     setTimeout(() => boot.remove(), 700);
   };
+  // safety net: never trap the user behind the curtain
+  setTimeout(finish, 6000);
   return finish;
 }
 
