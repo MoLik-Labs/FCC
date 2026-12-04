@@ -284,6 +284,18 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   (tag `v<phiên-bản>`, `latest`, `sha-<commit>`); release đọc bump từ
   title của PR gắn với merge commit (merge-commit subject là generic).
 
+- **Tiến độ (slice network isolation, P5):** child của `run_command` chạy
+  KHÔNG có mạng, áp bằng Rust thuần trong mod `exec_caps`: Linux —
+  `unshare(CLONE_NEWUSER|CLONE_NEWNS|CLONE_NEWNET)` trong `pre_exec` +
+  ghi `uid_map`/`gid_map` 1:1 (child giữ quyền truy cập workspace, chỉ
+  còn loopback DOWN); macOS — `sandbox_init("(version 1)(allow default)
+  (deny network*)")` Seatbelt trước exec. Từ chối isolation → spawn fail
+  y như caps (label stderr + errno), evidence thêm
+  `network_isolated: true` nên không bao giờ giả vờ an toàn. Test Linux
+  đếm `/proc/net/dev` = 3 dòng (loopback thôi); test macOS chứng minh
+  `curl` bị từ chối socket. Windows vẫn refuse (Job Object là rung kế
+  tiếp); filesystem isolation chưa có trên nền tảng nào.
+
 ### P5 — Chạy test/lệnh và cô lập
 
 - Đặc tả command arguments, cwd, environment, output/time/CPU/memory,

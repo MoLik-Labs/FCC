@@ -490,8 +490,10 @@ impl Workspace {
 
     /// Starts exactly one program, without a shell, with an empty
     /// environment, inside a workspace directory. Output is captured with a
-    /// per-stream cap and the process group ends at the timeout. The tool is
-    /// refused before doing anything on platforms without support.
+    /// per-stream cap and the process group ends at the timeout. The child
+    /// has no network access (fresh namespaces on Linux, a Seatbelt profile
+    /// on macOS) and hard resource caps; the tool is refused before doing
+    /// anything on platforms without support.
     fn run_command(&self, args: &Value) -> Result<String, &'static str> {
         if !self.executing {
             return Err("execution is not enabled for this workspace");
@@ -592,6 +594,7 @@ impl Workspace {
             "signal": signal,
             "timed_out": timed_out,
             "duration_ms": duration.as_millis() as u64,
+            "network_isolated": true,
             "stdout": String::from_utf8_lossy(&stdout_bytes),
             "stdout_truncated": stdout_truncated,
             "stderr": String::from_utf8_lossy(&stderr_bytes),
@@ -855,8 +858,76 @@ mod exec_caps {
                 cap!("RLIMIT_CPU", libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
                 cap!("RLIMIT_FSIZE", libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);
                 cap!("RLIMIT_NOFILE", libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES);
+                isolate()?;
                 Ok(())
             });
+        }
+    }
+
+    /// Denies every network access the child could attempt: on Linux the
+    /// child moves into fresh user, mount and network namespaces (loopback
+    /// only, down, and no host interfaces), on macOS the child compiles a
+    /// Seatbelt profile that rejects `network*`. Failure fails the spawn,
+    /// matching the caps rule: nothing runs without its isolation.
+    #[allow(unsafe_code)]
+    fn isolate() -> io::Result<()> {
+        #[cfg(target_os = "linux")]
+        {
+            // SAFETY: `unshare` detaches this fresh child into its own
+            // namespaces before exec; it touches no parent-owned state and
+            // returns an errno on refusal.
+            let flags = libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWNET;
+            if unsafe { libc::unshare(flags) } != 0 {
+                let raw = io::Error::last_os_error();
+                let label = concat!(
+                    "oh-my-molik: network isolation refused: ",
+                    "unshare\n"
+                );
+                let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                return Err(raw);
+            }
+            // Map the original ids 1:1 so the workspace stays accessible;
+            // without the map the child runs as nobody and loses its files.
+            let uid = unsafe { libc::getuid() };
+            let gid = unsafe { libc::getgid() };
+            std::fs::write("/proc/self/setgroups", "deny")
+                .map_err(|_| io::Error::other("setgroups deny refused"))?;
+            std::fs::write("/proc/self/uid_map", format!("0 {uid} 1\n"))
+                .map_err(|_| io::Error::other("uid_map refused"))?;
+            std::fs::write("/proc/self/gid_map", format!("0 {gid} 1\n"))
+                .map_err(|_| io::Error::other("gid_map refused"))?;
+            Ok(())
+        }
+        #[cfg(target_os = "macos")]
+        {
+            // SAFETY: `sandbox_init` compiles the profile into the calling
+            // (freshly forked) process before exec and returns an error
+            // buffer on failure, which this caller frees; it touches no
+            // parent-owned state.
+            extern "C" {
+                fn sandbox_init(
+                    profile: *const libc::c_char,
+                    flags: u64,
+                    errorbuf: *mut *mut libc::c_char,
+                ) -> libc::c_int;
+                fn sandbox_free_error(errorbuf: *mut libc::c_char);
+            }
+            let profile = concat!(
+                "(version 1)(allow default)(deny network*)\0"
+            );
+            let mut error: *mut libc::c_char = std::ptr::null_mut();
+            let status = unsafe {
+                sandbox_init(profile.as_ptr().cast(), 0, &mut error)
+            };
+            if status != 0 {
+                let label = "oh-my-molik: network isolation refused: seatbelt\n";
+                let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                if !error.is_null() {
+                    unsafe { sandbox_free_error(error) };
+                }
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
         }
     }
 }

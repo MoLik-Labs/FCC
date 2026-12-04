@@ -782,6 +782,60 @@ mod exec {
 
     #[cfg(unix)]
     #[test]
+    fn exec_reports_network_isolation_in_evidence() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call("run_command", &exec_args(&["echo", "harness"], "sub", 1000));
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["network_isolated"], serde_json::json!(true), "{reply}");
+    }
+
+    // In the fresh network namespace /proc/net/dev lists only the down
+    // loopback: two header lines plus one interface line.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn exec_children_see_only_the_loopback_interface() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(&["sh", "-c", "wc -l < /proc/net/dev"], "sub", 1000),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0), "{reply}");
+        assert_eq!(evidence["stdout"], serde_json::json!("3\n"), "{reply}");
+    }
+
+    // The Seatbelt profile rejects socket creation, so the probe program
+    // must fail instead of reaching the network.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn exec_children_cannot_open_sockets() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(
+                &[
+                    "/bin/sh",
+                    "-c",
+                    "curl -sS --max-time 3 -o /dev/null https://example.com; echo exit=$?",
+                ],
+                "sub",
+                10000,
+            ),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(evidence["exit"], serde_json::json!(0), "{reply}");
+        let stdout = evidence["stdout"].as_str().unwrap();
+        assert_ne!(stdout.trim_end(), "exit=0", "{reply}");
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn exec_reports_program_evidence_without_inheriting_the_environment() {
         let root = temp();
         fs::create_dir(root.join("sub")).unwrap();
