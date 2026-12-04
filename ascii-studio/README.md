@@ -88,6 +88,13 @@ device falls back to Canvas2D cleanly — the fallback redraws glyphs with
 fillText batched into 5-bit-quantized color buckets (same visual contract:
 glow sprites + colored glyphs + dark field).
 
+The shader is validated offline with
+[**wgsl_reflect**](https://github.com/babichjacob/wgsl_reflect) —
+`npm i --no-save wgsl_reflect && npm run check` parses the program and pins
+`Uni.view` to byte 32 (the struct's alignment boundary the JS writer must
+match). Tool worth remembering: wgsl_reflect parses/reflects WGSL without a
+GPU, so CI can catch shader breakage before a browser ever opens.
+
 ## Scenes (the reference-poster homages)
 
 | Tab | Reference | What it does |

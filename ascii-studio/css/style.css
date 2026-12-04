@@ -176,7 +176,7 @@ main { padding: 14px 22px 0; max-width: 1500px; margin: 0 auto; }
 @keyframes chipIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes chipOut { to { opacity: 0; visibility: hidden; } }
 
-.overlay { position: absolute; pointer-events: none; }
+.overlay { position: absolute; pointer-events: none; z-index: 3; }
 .hero-copy { left: 5%; top: 12%; }
 .kicker { color: var(--accent); font-size: 12px; letter-spacing: 2px; margin: 0 0 8px; }
 .kicker.spaced { letter-spacing: 10px; text-align: center; }
