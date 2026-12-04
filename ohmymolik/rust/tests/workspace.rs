@@ -751,10 +751,10 @@ mod exec {
     use super::temp;
     use oh_my_molik::workspace::Workspace;
     use std::fs;
-    #[cfg(target_os = "linux")]
-    use std::process::Command;
     #[cfg(unix)]
     use std::os::unix::fs::symlink;
+    #[cfg(target_os = "linux")]
+    use std::process::Command;
 
     fn exec_args(argv: &[&str], cwd: &str, timeout: u64) -> String {
         serde_json::json!({"argv": argv, "cwd": cwd, "timeout_ms": timeout}).to_string()
@@ -853,11 +853,7 @@ mod exec {
         let workspace = Workspace::new(&root).unwrap().allow_executing();
         let reply = workspace.call(
             "run_command",
-            &exec_args(
-                &["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9"],
-                "sub",
-                3000,
-            ),
+            &exec_args(&["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9"], "sub", 3000),
         );
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
         assert_eq!(

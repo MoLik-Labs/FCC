@@ -909,7 +909,10 @@ mod exec_caps {
     /// `socketpair` beyond `AF_UNIX` return `EAFNOSUPPORT`, everything else
     /// passes untouched, and exec cannot undo the filter. Failure fails the
     /// spawn, matching the namespaces rule: nothing runs without isolation.
-    #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
+    #[cfg(all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ))]
     #[allow(unsafe_code)]
     fn socket_filter() -> io::Result<()> {
         extern "C" {
