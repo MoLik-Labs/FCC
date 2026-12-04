@@ -788,7 +788,11 @@ mod exec {
         let workspace = Workspace::new(&root).unwrap().allow_executing();
         let reply = workspace.call("run_command", &exec_args(&["echo", "harness"], "sub", 1000));
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
-        assert_eq!(evidence["network_isolated"], serde_json::json!(true), "{reply}");
+        assert_eq!(
+            evidence["network_isolated"],
+            serde_json::json!(true),
+            "{reply}"
+        );
     }
 
     // In the fresh network namespace /proc/net/dev lists only the down

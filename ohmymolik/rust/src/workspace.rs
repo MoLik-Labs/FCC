@@ -879,10 +879,7 @@ mod exec_caps {
             let flags = libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWNET;
             if unsafe { libc::unshare(flags) } != 0 {
                 let raw = io::Error::last_os_error();
-                let label = concat!(
-                    "oh-my-molik: network isolation refused: ",
-                    "unshare\n"
-                );
+                let label = concat!("oh-my-molik: network isolation refused: ", "unshare\n");
                 let _ = libc::write(2, label.as_ptr().cast(), label.len());
                 return Err(raw);
             }
@@ -912,13 +909,9 @@ mod exec_caps {
                 ) -> libc::c_int;
                 fn sandbox_free_error(errorbuf: *mut libc::c_char);
             }
-            let profile = concat!(
-                "(version 1)(allow default)(deny network*)\0"
-            );
+            let profile = concat!("(version 1)(allow default)(deny network*)\0");
             let mut error: *mut libc::c_char = std::ptr::null_mut();
-            let status = unsafe {
-                sandbox_init(profile.as_ptr().cast(), 0, &mut error)
-            };
+            let status = unsafe { sandbox_init(profile.as_ptr().cast(), 0, &mut error) };
             if status != 0 {
                 let label = "oh-my-molik: network isolation refused: seatbelt\n";
                 let _ = libc::write(2, label.as_ptr().cast(), label.len());
