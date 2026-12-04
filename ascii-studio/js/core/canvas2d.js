@@ -1,7 +1,7 @@
-// Canvas2D fallback backend — same grid contract as the WebGPU backend:
-// bright cells get a soft radial glow sprite behind the glyph, then the
-// glyph itself is drawn from the atlas (drawImage keeps this fast enough
-// for ~10k cells).
+// Canvas2D fallback backend. Glyphs are drawn with fillText, batched into
+// color buckets (5-bit quantization) so a frame costs a handful of state
+// changes plus one fillText per non-space cell. Glow stays a sprite pass in
+// 'lighter' mode — same visual contract as the WebGPU path.
 
 function makeGlowSprite(size) {
   const c = document.createElement('canvas');
@@ -22,6 +22,7 @@ export class Canvas2DBackend {
     this.ctx = canvas.getContext('2d');
     this.atlas = atlas;
     this.glow = makeGlowSprite(64);
+    this._buckets = new Map();
   }
 
   resize(cols, rows, cellW, cellH, dpr) {
@@ -36,8 +37,13 @@ export class Canvas2DBackend {
   render(grid, cols, rows, cellW, cellH) {
     const { ctx, atlas, glow } = this;
     const { char, color, glow: glowArr } = grid;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#04080f';
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.fillRect(0, 0, W, H);
+
+    // 1) glow sprites, additive
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < cols * rows; i++) {
       const g = glowArr[i];
@@ -51,23 +57,31 @@ export class Canvas2DBackend {
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    const cell = atlas.cell;
+
+    // 2) glyphs, fillText batched by quantized color
+    ctx.font = atlas.font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const buckets = this._buckets;
+    buckets.clear();
     for (let i = 0; i < cols * rows; i++) {
       const ci = char[i];
       if (ci <= 0) continue;
-      const c = color[i] >>> 0;
-      const r = c & 255;
-      const gg = (c >>> 8) & 255;
-      const b = (c >>> 16) & 255;
-      ctx.fillStyle = `rgb(${r},${gg},${b})`;
-      const ax = (ci % atlas.cols) * cell;
-      const ay = Math.floor(ci / atlas.cols) * cell;
-      const x = (i % cols) * cellW;
-      const y = Math.floor(i / cols) * cellH;
-      // Draw the atlas glyph scaled into the cell, horizontally centered.
-      const w = cellW * 1.12;
-      const h = cellH * 1.06;
-      ctx.drawImage(atlas.canvas, ax, ay, cell, cell, x + (cellW - w) / 2, y + (cellH - h) / 2, w, h);
+      const key = color[i] & 0x00f8f8f8;
+      let list = buckets.get(key);
+      if (!list) {
+        list = [];
+        buckets.set(key, list);
+      }
+      list.push(i);
+    }
+    const cw2 = cellW / 2;
+    const ch2 = cellH / 2;
+    for (const [key, list] of buckets) {
+      ctx.fillStyle = `rgb(${key & 0xf8},${(key >>> 8) & 0xf8},${(key >>> 16) & 0xf8})`;
+      for (const i of list) {
+        ctx.fillText(atlas.chars[char[i]], (i % cols) * cellW + cw2, Math.floor(i / cols) * cellH + ch2 + 1);
+      }
     }
   }
 }

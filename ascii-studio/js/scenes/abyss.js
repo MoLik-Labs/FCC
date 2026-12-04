@@ -4,7 +4,7 @@
 
 import { polygonSDF, SHAPES } from '../core/sdf.js';
 import { valueNoise } from '../core/fields.js';
-import { pointerBoost, mixRGB, hash, clamp01 } from '../core/util.js';
+import { pointerBoost, pointerPulse, mixRGB, hash, clamp01 } from '../core/util.js';
 import { CHARSETS } from '../core/charsets.js';
 
 const RAMP = CHARSETS.standard;
@@ -40,23 +40,31 @@ export function abyssFrame(engine, g, t) {
   const lightX = pts[0] + shapeW * 0.1;
   const lightY = pts[1] + shapeH * 0.12;
   const lightR = shapeW * 0.85;
+  const pulse = pointerPulse(engine, t);
 
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
       const i = cy * cols + cx;
       const px = (cx + 0.5) * cellW;
       const py = (cy + 0.5) * cellH;
+      // Hold-to-pulse: an expanding shockwave ring through the water.
+      let pb = 0;
+      if (pulse) {
+        const pd = Math.hypot(cx + 0.5 - pulse.x, cy + 0.5 - pulse.y);
+        pb = Math.exp(-((pd - pulse.r) * (pd - pulse.r)) / 14) * pulse.fade;
+        pb *= pulse.strong ? 1.15 : 0.8;
+      }
       // Dot-matrix ocean floor: dim, breathing background glyphs.
       const n = valueNoise(cx * 0.12, cy * 0.12 + t * 0.35);
       const dim = mixRGB(DOT2, DIMDOT, n);
       const boost = pointerBoost(engine, cx, cy, 9);
       g.color[i] = engine.packColor(
-        dim[0] + boost * 60,
-        dim[1] + boost * 80,
-        dim[2] + boost * 90,
+        dim[0] + boost * 60 + pb * 120,
+        dim[1] + boost * 80 + pb * 140,
+        dim[2] + boost * 90 + pb * 150,
       );
       g.char[i] = engine.atlas.index.get(n > 0.62 ? ':' : '·') ?? 0;
-      g.glow[i] = boost > 0.25 ? boost * 0.35 : 0;
+      g.glow[i] = Math.max(boost > 0.25 ? boost * 0.35 : 0, pb * 0.5);
 
       // Silhouette sampling: closest SDF across the hero + school.
       let d = Infinity;
@@ -71,7 +79,7 @@ export function abyssFrame(engine, g, t) {
           0.12 + light * light * 0.85 + edge * 0.2 +
           valueNoise(cx * 0.5, cy * 0.5 + t) * 0.16,
         );
-        b = clamp01(b + boost * 0.5);
+        b = clamp01(b + boost * 0.5 + pb * 0.55);
         const h = hash(cx, cy);
         const shimmer = h < 0.045 ? valueNoise(cx * 2.1, cy * 2.1 - t * 3) : 0.5;
         const bi = Math.min(RAMP.length - 1, Math.floor(b * (RAMP.length - shimmer * 1.2)));

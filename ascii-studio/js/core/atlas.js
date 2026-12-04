@@ -38,6 +38,8 @@ export function buildAtlas(fontSizePx, ramps) {
     cols: ATLAS_COLS,
     rows,
     cell,
+    font: `${fontSizePx}px ${FONT_STACK}`,
+    fontSizePx,
     index: new Map(chars.map((c, i) => [c, i])),
   };
   _cache.set(cacheKey, atlas);

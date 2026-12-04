@@ -38,15 +38,16 @@ fn record(i: u32) -> vec3<u32> {
 @vertex
 fn vsGlow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
   let rec = record(ii);
+  let g = f32(rec.z);
   let cellWH = vec2f(uni.cellW, uni.cellH);
-  let grow = 1.0 + rec.z * 5.5;
+  let grow = 1.0 + g * 5.5;
   let size = cellWH * vec2f(grow);
   let origin = vec2f(f32(ii % uni.cols), f32(ii / uni.cols)) * cellWH - (size - cellWH) * 0.5;
   var quad = array<vec2f, 6>(
     vec2f(0.0, 0.0), vec2f(1.0, 0.0), vec2f(0.0, 1.0),
     vec2f(0.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0));
   let q = quad[vi % 6u];
-  return VOut(project(origin, size, q), q, vec4f(0.0), rec.z);
+  return VOut(project(origin, size, q), q, vec4f(0.0), g);
 }
 
 @vertex
@@ -109,7 +110,7 @@ const ADD_BLEND = {
   alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
 };
 
-const MAX_CELLS = 46000;
+const MAX_CELLS = 65536;
 
 export class WebGPUBackend {
   constructor(canvas, atlas) {
@@ -119,12 +120,12 @@ export class WebGPUBackend {
   }
 
   async init() {
+    // Everything that can throw happens BEFORE the canvas is bound to the
+    // 'webgpu' context — once bound, a Canvas2D fallback cannot take over.
     if (!navigator.gpu) throw new Error('no webgpu');
     this.adapter = await navigator.gpu.requestAdapter();
     if (!this.adapter) throw new Error('no adapter');
     this.device = await this.adapter.requestDevice();
-    this.ctx = this.canvas.getContext('webgpu');
-    if (!this.ctx) throw new Error('no webgpu context');
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.glowTex = makeGlowTexture(this.device);
 
@@ -141,6 +142,14 @@ export class WebGPUBackend {
 
     this.sampler = this.device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.module = this.device.createShaderModule({ code: SHADER });
+    this.module.getCompilationInfo?.().then((info) => {
+      for (const msg of info.messages) {
+        if (msg.type === 'error') console.error('[webgpu shader]', msg.message, msg.lineNum);
+      }
+    });
+    this.device.addEventListener?.('uncapturederror', (e) => {
+      console.error('[webgpu]', e.error?.message ?? e.error);
+    });
     this.buffers = {
       uni: this.device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
       cells: this.device.createBuffer({
@@ -170,6 +179,10 @@ export class WebGPUBackend {
       fragment: { module: this.module, entryPoint: 'fsGlyph', targets: [{ format: this.format, blend: ADD_BLEND }] },
       primitive: { topology: 'triangle-list' },
     });
+
+    // Last step: claim the canvas context now that nothing else can fail.
+    this.ctx = this.canvas.getContext('webgpu');
+    if (!this.ctx) throw new Error('no webgpu context');
   }
 
   resize(cols, rows, cellW, cellH, dpr) {
@@ -209,7 +222,8 @@ export class WebGPUBackend {
     f[1] = cellH;
     f[2] = this.atlas.cols;
     f[3] = this.atlas.rows;
-    f.set(this.view, 6);
+    // WGSL struct: the mat4x4 lands at byte 32 (roundUp(16, 24)).
+    f.set(this.view, 8);
     device.queue.writeBuffer(this.buffers.uni, 0, uni);
 
     const bind = device.createBindGroup({

@@ -23,7 +23,9 @@ export class AsciiEngine {
     this.cols = 0;
     this.rows = 0;
     this.dpr = 1;
-    this.pointer = { x: -1, y: -1, down: false };
+    this.pointer = { x: -1, y: -1, down: false, downT: -1, ox: -1, oy: -1 };
+    this.fps = 0;
+    this.frame = 0;
     this.backend = null;
     this.backendName = 'none';
     this._raf = 0;
@@ -87,6 +89,8 @@ export class AsciiEngine {
       const t = ms / 1000;
       const dt = Math.min(0.05, this._last ? t - this._last : 0.016);
       this._last = t;
+      if (dt > 0) this.fps = this.fps ? this.fps * 0.92 + (1 / dt) * 0.08 : 1 / dt;
+      this.frame++;
       const g = this.grid;
       g.char.fill(0);
       g.glow.fill(0);
@@ -113,7 +117,13 @@ export class AsciiEngine {
       Object.assign(this.pointer, toCell(e), { down: this.pointer.down });
     });
     el.addEventListener('pointerdown', (e) => {
-      Object.assign(this.pointer, toCell(e), { down: true });
+      const c = toCell(e);
+      Object.assign(this.pointer, c, {
+        down: true,
+        downT: performance.now() / 1000,
+        ox: c.x,
+        oy: c.y,
+      });
     });
     el.addEventListener('pointerup', () => {
       this.pointer.down = false;

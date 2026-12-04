@@ -67,11 +67,32 @@ export function mountImage2Ascii(panel) {
       contrast: +$('i2a-contrast').value / 100,
       invert: $('i2a-invert').checked,
     });
-    out.textContent = cellsToText(cells, cols, rows);
-    out.style.color = $('i2a-color').value === 'mono' ? '#9fb8d8' : '';
+    const mode = $('i2a-color').value;
+    if (mode === 'mono') {
+      out.textContent = cellsToText(cells, cols, rows);
+      out.style.color = '#9fb8d8';
+    } else {
+      // per-cell colored preview (palette / original RGB)
+      let html = '';
+      for (let y = 0; y < rows; y++) {
+        let line = '';
+        for (let x = 0; x < cols; x++) {
+          const c = cells[y * cols + x];
+          if (c.ch === ' ') { line += ' '; continue; }
+          line += `<span style="color:rgb(${c.color[0] | 0},${c.color[1] | 0},${c.color[2] | 0})">${escGlyph(c.ch)}</span>`;
+        }
+        html += line.replace(/\s+$/, '') + '\n';
+      }
+      out.innerHTML = html;
+      out.style.color = '';
+    }
     current = { cells, cols, rows };
   }
   let current = null;
+
+  function escGlyph(ch) {
+    return ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
+  }
 
   const loadFile = (file) => {
     const bitmap = createImageBitmap(file);
@@ -112,7 +133,7 @@ export function mountImage2Ascii(panel) {
   });
   $('i2a-png').addEventListener('click', () => {
     if (!current) return;
-    cellsToCanvas(current.cells, current.cols, current.rows, { fontSize: 9, cellW: 6, cellH: 7.5 }).toBlob((b) =>
+    cellsToCanvas(current.cells, current.cols, current.rows, { fontSize: 9, cellW: 6, cellH: 11.4 }).toBlob((b) =>
       b && downloadBlob(b, 'ascii.png'),
     );
   });

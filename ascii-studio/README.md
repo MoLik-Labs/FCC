@@ -63,6 +63,31 @@ The renderer auto-detects **WebGPU** (Chrome/Edge 113+, Safari 26+, Firefox
 the badge in the header shows the active backend. `prefers-reduced-motion`
 halves the animation rate; everything runs on-device, no network calls.
 
+## Feel it (the chrome around the engine)
+
+- **Boot sequence** — a glyph spinner lifts to reveal the hero; skipped
+  instantly under `prefers-reduced-motion`.
+- **Hold to pulse** — press-and-hold on any scene fires an expanding ASCII
+  shockwave through the water (dots brighten, glyphs ride the ring).
+- **HUD** — bottom-left live readout: active backend, grid size in cells, fps.
+- **Keyboard** — `1`–`7` jump between views (ignored while typing in tools).
+- **Pause on hidden** — loops stop when the tab is hidden, resume on return;
+  re-entering a view re-fits the grid.
+- **CRT scanlines + vignette** — CSS overlays on the hero; canvas stays
+  untouched underneath.
+- **Colored previews** — image→ascii paints per-cell colored HTML when using
+  palette/original color modes, plain monospace text in mono mode.
+
+## Renderer notes
+
+WebGPU path: one storage buffer of 12-byte cell records (u32 glyph, u32
+rgba, f32 glow), two instanced draw calls per frame (additive glow sprites →
+alpha-blended atlas glyphs), uniform block with the pixel-space ortho matrix.
+All fallible setup happens before the canvas is claimed, so an unsupported
+device falls back to Canvas2D cleanly — the fallback redraws glyphs with
+fillText batched into 5-bit-quantized color buckets (same visual contract:
+glow sprites + colored glyphs + dark field).
+
 ## Scenes (the reference-poster homages)
 
 | Tab | Reference | What it does |

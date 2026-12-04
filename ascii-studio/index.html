@@ -9,6 +9,14 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13' fill='%2367d4ff'>▚</text></svg>">
 </head>
 <body>
+  <!-- boot curtain -->
+  <div id="boot" aria-hidden="true">
+    <pre id="boot-art">▖▘▝▗</pre>
+    <p>ASCII STUDIO · calibrating glyph atlas</p>
+  </div>
+
+  <noscript><p class="noscript">ASCII STUDIO needs JavaScript — every pixel here is a character.</p></noscript>
+
   <header class="topbar">
     <div class="brand" aria-label="ASCII Studio">
       <pre aria-hidden="true">▙▂ ▚▘▝▖</pre>
@@ -16,13 +24,13 @@
       <span id="backend-badge" class="badge">renderer: …</span>
     </div>
     <nav class="tabs" aria-label="Views">
-      <button class="tab active" data-view="abyss">◇ abyss</button>
-      <button class="tab" data-view="reign">◈ reign</button>
-      <button class="tab" data-view="halftone">◉ halftone</button>
-      <button class="tab" data-view="image">≡ image→ascii</button>
-      <button class="tab" data-view="pfp">☺ pfp</button>
-      <button class="tab" data-view="banner">▤ banner</button>
-      <button class="tab" data-view="shader">✦ shader</button>
+      <button class="tab active" data-view="abyss" title="hotkey 1">◇ abyss</button>
+      <button class="tab" data-view="reign" title="hotkey 2">◈ reign</button>
+      <button class="tab" data-view="halftone" title="hotkey 3">◉ halftone</button>
+      <button class="tab" data-view="image" title="hotkey 4">≡ image→ascii</button>
+      <button class="tab" data-view="pfp" title="hotkey 5">☺ pfp</button>
+      <button class="tab" data-view="banner" title="hotkey 6">▤ banner</button>
+      <button class="tab" data-view="shader" title="hotkey 7">✦ shader</button>
     </nav>
   </header>
 
@@ -32,10 +40,11 @@
       <div class="stage-wrap hero-wrap">
         <canvas class="stage" aria-label="ASCII shark neon hero"></canvas>
         <div class="overlay hero-copy">
-          <p class="kicker">// glyph engine · webgpu</p>
+          <p class="kicker">// glyph engine · webgpu · zero dependencies</p>
           <h2 class="glow">THE ABYSS<br>RENDERS IN TEXT</h2>
-          <p class="sub">every pixel is a character — move the cursor, stir the water</p>
+          <p class="sub">every pixel is a character</p>
         </div>
+        <div class="overlay hintchip">move to stir&nbsp;·&nbsp;hold to pulse&nbsp;·&nbsp;keys 1–7</div>
       </div>
     </section>
 
@@ -84,6 +93,8 @@
       </div>
     </section>
   </main>
+
+  <div id="hud" aria-hidden="true"></div>
 
   <footer>
     <p>

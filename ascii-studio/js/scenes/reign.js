@@ -41,7 +41,8 @@ export function reignFrame(engine, g, t) {
       const i = cy * cols + cx;
       const px = (cx + 0.5) * cellW;
       const py = (cy + 0.5) * cellH;
-      // Water gradient + faint god rays from the top.
+      // Water gradient + faint god rays from the top. Every water cell
+      // carries a dim dot so the gradient reads as glyphs, not CSS.
       const depth = py / pxH;
       let base = mixRGB(SEA_TOP, SEA_MID, Math.min(1, depth * 1.7));
       base = mixRGB(base, SEA_DEEP, Math.max(0, depth * 1.35 - 0.55));
@@ -49,12 +50,13 @@ export function reignFrame(engine, g, t) {
       const rayGlow = ray > 0.72 ? (ray - 0.72) * 220 : 0;
       const noise = valueNoise(cx * 0.2, cy * 0.2 + t * 0.5);
       const boost = pointerBoost(engine, cx, cy, 8);
+      const dotShade = 0.34 + noise * 0.3 + (ray > 0.72 ? 0.5 : 0);
       g.color[i] = engine.packColor(
-        base[0] + rayGlow * 0.9 + noise * 7 + boost * 50,
-        base[1] + rayGlow + noise * 9 + boost * 70,
-        base[2] + rayGlow * 1.4 + noise * 12 + boost * 80,
+        (base[0] + rayGlow * 0.9) * dotShade + boost * 50,
+        (base[1] + rayGlow) * dotShade + boost * 70,
+        (base[2] + rayGlow * 1.4) * dotShade + boost * 80,
       );
-      g.char[i] = engine.atlas.index.get(noise > 0.6 ? '·' : ' ') ?? 0;
+      g.char[i] = engine.atlas.index.get(noise > 0.72 ? '∙' : '·') ?? 0;
       g.glow[i] = boost > 0.3 ? boost * 0.3 : ray > 0.82 ? 0.08 : 0;
 
       const d = polygonSDF(px, py, pts);

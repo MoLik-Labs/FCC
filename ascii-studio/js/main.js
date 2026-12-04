@@ -1,8 +1,9 @@
-// ASCII STUDIO — view switching + engine lifecycle. Scenes get a live
-// WebGPU (fallback Canvas2D) glyph engine; tools are DOM-driven except the
-// shader playground which reuses the engine loop.
+// ASCII STUDIO — view switching + engine lifecycle + the chrome around the
+// engine: boot sequence, HUD (backend · grid · fps), keyboard shortcuts and
+// pause-on-hidden. Scenes get a live WebGPU (fallback Canvas2D) glyph
+// engine; tools are DOM-driven except the shader playground.
 
-import { AsciiEngine } from './core/engine.js';
+import { AsciiEngine, REDUCED_MOTION } from './core/engine.js';
 import { abyssFrame } from './scenes/abyss.js';
 import { reignFrame } from './scenes/reign.js';
 import { halftoneFrame, halftoneControls } from './scenes/halftone.js';
@@ -12,8 +13,10 @@ import { mountBanner } from './tools/textbanner.js';
 import { mountShaderPlay } from './tools/shaderplay.js';
 
 const VIEWS = ['abyss', 'reign', 'halftone', 'image', 'pfp', 'banner', 'shader'];
+const SCENES = { abyss: abyssFrame, reign: reignFrame, halftone: halftoneFrame };
 
-const state = new Map(); // view -> {engine?, stop?, mounted?}
+const state = new Map(); // view -> {engine?, stop?, mounted?, resume?}
+let activeView = null;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -24,7 +27,10 @@ function section(id) {
 
 async function ensureEngine(id, canvas, fontSize = 15) {
   const entry = state.get(id);
-  if (entry.engine) return entry.engine;
+  if (entry.engine) {
+    if (!section(id).hidden) entry.engine.resize();
+    return entry.engine;
+  }
   const engine = new AsciiEngine(canvas, { fontSize });
   await engine.init();
   engine.attachPointer();
@@ -32,23 +38,21 @@ async function ensureEngine(id, canvas, fontSize = 15) {
   const badge = $('#backend-badge');
   if (badge) badge.textContent = `renderer: ${engine.backendName}`;
   window.addEventListener('resize', () => {
-    if (!section(id).hidden) {
-      engine.resize();
-    }
+    if (!section(id).hidden) engine.resize();
   });
   return engine;
 }
 
-function startScene(id, frameFn) {
+function startScene(id) {
   const entry = state.get(id);
-  if (entry.stop) return;
+  if (!entry.engine || entry.stop) return;
   const { engine } = entry;
-  entry.stop = engine.start((g, t) => frameFn(engine, g, t));
+  entry.stop = engine.start((g, t) => SCENES[id](engine, g, t));
 }
 
 function stopScene(id) {
   const entry = state.get(id);
-  if (entry.stop) {
+  if (entry?.stop) {
     entry.stop();
     entry.stop = null;
   }
@@ -60,13 +64,14 @@ async function activate(id) {
   }
   $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === id));
 
-  const entry = state.get(id) ?? { stop: null, mounted: false };
+  const entry = state.get(id) ?? {};
   state.set(id, entry);
+  activeView = id;
 
-  if (['abyss', 'reign', 'halftone'].includes(id)) {
+  if (SCENES[id]) {
     const canvas = section(id).querySelector('canvas');
     await ensureEngine(id, canvas, id === 'abyss' ? 16 : 15);
-    startScene(id, id === 'abyss' ? abyssFrame : id === 'reign' ? reignFrame : halftoneFrame);
+    startScene(id);
     return;
   }
   if (id === 'shader') {
@@ -82,9 +87,9 @@ async function activate(id) {
         entry.resume = resume;
       });
       entry.mounted = true;
-      return;
+    } else if (entry.resume && !entry.stop) {
+      entry.resume();
     }
-    if (entry.resume && !entry.stop) entry.resume();
     return;
   }
   if (!entry.mounted) {
@@ -95,27 +100,84 @@ async function activate(id) {
   }
 }
 
-function deactivate(id) {
-  stopScene(id);
+// ── boot sequence ────────────────────────────────────────────
+const BOOT_FRAMES = ['▖▘▝▗', '▘▝▗▖', '▝▗▖▘', '▗▖▘▝'];
+
+function runBoot() {
+  const boot = $('#boot');
+  if (!boot) return;
+  const art = $('#boot-art');
+  let timer = 0;
+  if (!REDUCED_MOTION && art) {
+    let i = 0;
+    timer = setInterval(() => {
+      art.textContent = BOOT_FRAMES[++i % BOOT_FRAMES.length];
+    }, 110);
+  }
+  const finish = () => {
+    clearInterval(timer);
+    boot.classList.add('done');
+    setTimeout(() => boot.remove(), 700);
+  };
+  return finish;
 }
 
+// ── HUD ──────────────────────────────────────────────────────
+function runHud() {
+  const hud = $('#hud');
+  if (!hud) return;
+  const paint = () => {
+    const entry = state.get(activeView);
+    const e = entry?.engine;
+    if (e && (SCENES[activeView] !== undefined || activeView === 'shader')) {
+      hud.textContent =
+        `${e.backendName} · ${e.cols}×${e.rows} cells · ${Math.round(e.fps)} fps`;
+      hud.classList.add('on');
+    } else {
+      hud.classList.remove('on');
+    }
+  };
+  setInterval(paint, 500);
+}
+
+// ── wiring ───────────────────────────────────────────────────
 async function boot() {
-  // Prime the first view; others mount lazily on first visit.
+  const finishBoot = runBoot();
   $$('.tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const current = $$('.tab').find((b) => b.classList.contains('active'))?.dataset.view;
-      if (current && current !== btn.dataset.view) deactivate(current);
+      if (activeView && activeView !== btn.dataset.view) stopScene(activeView);
       activate(btn.dataset.view);
     });
   });
-  // halftone controls
   $('#halftone-swap')?.addEventListener('click', () => {
     halftoneControls().swapped = !halftoneControls().swapped;
   });
   $('#halftone-density')?.addEventListener('input', (e) => {
     halftoneControls().density = +e.target.value / 100;
   });
+  // keyboard: 1..7 switch views (ignored while typing in tool inputs)
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= VIEWS.length) {
+      if (activeView && activeView !== VIEWS[n - 1]) stopScene(activeView);
+      activate(VIEWS[n - 1]);
+    }
+  });
+  // pause the loops while the tab is hidden
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (activeView) stopScene(activeView);
+    } else if (activeView) {
+      activate(activeView);
+    }
+  });
   await activate('abyss');
+  // let the first frames land, then lift the curtain
+  requestAnimationFrame(() => setTimeout(finishBoot, 350));
+  runHud();
 }
 
 boot();

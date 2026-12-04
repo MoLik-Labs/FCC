@@ -28,6 +28,22 @@ export function pointerBoost(engine, cx, cy, radius = 7) {
   return v + (p.down ? v * 1.6 : 0);
 }
 
+// Hold-to-pulse: a shockwave ring expanding from the pointer-down origin.
+// Returns null when no pulse is alive; otherwise {x, y, r, fade, strong}.
+export function pointerPulse(engine, t, speed = 46, life = 2.6) {
+  const p = engine.pointer;
+  if (p.downT < 0) return null;
+  const age = t - p.downT;
+  if (age < 0 || age > life) return null;
+  return {
+    x: p.ox,
+    y: p.oy,
+    r: age * speed,
+    fade: Math.max(0, 1 - age / life),
+    strong: p.down,
+  };
+}
+
 export function mixRGB(a, b, t) {
   return [
     a[0] + (b[0] - a[0]) * t,
