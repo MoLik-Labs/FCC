@@ -1,0 +1,6 @@
+{
+  "name": "ascii-studio",
+  "private": true,
+  "type": "module",
+  "description": "ASCII art studio: WebGPU glyph engine scenes + converter tools"
+}
