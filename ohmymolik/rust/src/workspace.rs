@@ -858,7 +858,7 @@ mod exec_caps {
                 // writer limp past the cap on EFBIG errors instead of dying;
                 // the file cap is the signal, so restore the default first.
                 let mut default: libc::sigaction = std::mem::zeroed();
-                default.sa_sigaction = libc::SIG_DFL as usize;
+                default.sa_sigaction = libc::SIG_DFL;
                 if libc::sigaction(libc::SIGXFSZ, &default, std::ptr::null_mut()) != 0 {
                     let label = concat!("oh-my-molik: resource cap refused: ", "SIGXFSZ\n");
                     let _ = libc::write(2, label.as_ptr().cast(), label.len());
