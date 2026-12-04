@@ -42,7 +42,7 @@ jobs:
           awk '/^failures:$/{f=1;next} f&&/^$/{exit} f&&NF{print}' test-output.log |
             sort -u |
             while IFS= read -r line; do echo "::error::failing test: $line"; done
-          grep -E "panicked at" test-output.log | head -5 |
+          grep -A6 "panicked at" test-output.log | head -40 |
             while IFS= read -r line; do echo "::error::$line"; done
 
   fcc-roundtrip:
