@@ -288,12 +288,18 @@ không phụ thuộc; không bỏ qua cổng an toàn để đẩy nhanh mutatio
   KHÔNG có mạng, áp bằng Rust thuần trong mod `exec_caps`: Linux —
   `unshare(CLONE_NEWUSER|CLONE_NEWNS|CLONE_NEWNET)` trong `pre_exec` +
   ghi `uid_map`/`gid_map` 1:1 (child giữ quyền truy cập workspace, chỉ
-  còn loopback DOWN); macOS — `sandbox_init("(version 1)(allow default)
-  (deny network*)")` Seatbelt trước exec. Từ chối isolation → spawn fail
-  y như caps (label stderr + errno), evidence thêm
+  còn loopback DOWN); host cứng hoá từ chối user namespace (Ubuntu 24.04+
+  bật `apparmor_restrict_unprivileged_userns`) → fallback seccomp filter
+  cài ngay trong `pre_exec` (NO_NEW_PRIVS + MODE_FILTER) chặn `socket`/
+  `socketpair` ngoài `AF_UNIX` bằng `EAFNOSUPPORT`, không bỏ được qua exec;
+  macOS — `sandbox_init("(version 1)(allow default)(deny network*)")`
+  Seatbelt trước exec. Cả hai cơ chế đều fail-closed: cài không được →
+  spawn fail y như caps (label stderr + errno), evidence thêm
   `network_isolated: true` nên không bao giờ giả vờ an toàn. Test Linux
-  đếm `/proc/net/dev` = 3 dòng (loopback thôi); test macOS chứng minh
-  `curl` bị từ chối socket. Windows vẫn refuse (Job Object là rung kế
+  đếm `/proc/net/dev` = 3 dòng khi namespace khả dụng (probe `unshare`
+  riêng) và chứng minh `bash /dev/tcp` bị chặn dưới mọi cơ chế; test
+  macOS chứng minh `curl` bị từ chối socket. Windows vẫn refuse (Job
+  Object là rung kế
   tiếp); filesystem isolation chưa có trên nền tảng nào.
 
 ### P5 — Chạy test/lệnh và cô lập

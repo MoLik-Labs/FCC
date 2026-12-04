@@ -881,11 +881,137 @@ mod exec_caps {
         unsafe { libc::kill(-(pgid as i32), libc::SIGKILL) == 0 }
     }
 
+    // Stable kernel constants that libc 0.2.191 leaves undeclared on
+    // desktop Linux: the two prctl options that install a seccomp filter
+    // and the audit architecture token the filter pins itself to.
+    #[cfg(target_os = "linux")]
+    const PR_SET_NO_NEW_PRIVS: libc::c_int = 38;
+    #[cfg(target_os = "linux")]
+    const PR_SET_SECCOMP: libc::c_int = 22;
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    const AUDIT_ARCH: libc::__u32 = 0xC000_003E;
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    const AUDIT_ARCH: libc::__u32 = 0xC000_00B7;
+
+    // The kernel ABI for handing `PR_SET_SECCOMP` its instruction list;
+    // libc 0.2.191 declares `sock_filter` for Linux but not this wrapper.
+    #[cfg(target_os = "linux")]
+    #[repr(C)]
+    struct SockFprog {
+        len: libc::c_ushort,
+        filter: *mut libc::sock_filter,
+    }
+
+    /// Denies every socket family except Unix at the syscall layer. This
+    /// is the fallback for hosts that refuse unprivileged user namespaces
+    /// (recent Ubuntu ships with `apparmor_restrict_unprivileged_userns=1`),
+    /// so the child still cannot reach any network: `socket` and
+    /// `socketpair` beyond `AF_UNIX` return `EAFNOSUPPORT`, everything else
+    /// passes untouched, and exec cannot undo the filter. Failure fails the
+    /// spawn, matching the namespaces rule: nothing runs without isolation.
+    #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
+    #[allow(unsafe_code)]
+    fn socket_filter() -> io::Result<()> {
+        extern "C" {
+            fn prctl(option: libc::c_int, ...) -> libc::c_int;
+        }
+        // SAFETY: the helpers only build static instruction entries. The
+        // program loads the syscall architecture and number, lets every
+        // syscall through except the two socket creators, and pins itself
+        // to the build architecture so a foreign caller cannot misparse
+        // the arguments.
+        let program: [libc::sock_filter; 11] = unsafe {
+            [
+                libc::BPF_STMT(
+                    (libc::BPF_LD | libc::BPF_W | libc::BPF_ABS) as libc::__u16,
+                    4,
+                ),
+                libc::BPF_JUMP(
+                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    AUDIT_ARCH,
+                    0,
+                    8,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_LD | libc::BPF_W | libc::BPF_ABS) as libc::__u16,
+                    0,
+                ),
+                libc::BPF_JUMP(
+                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    libc::SYS_socket as libc::__u32,
+                    0,
+                    1,
+                ),
+                libc::BPF_JUMP(
+                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    libc::SYS_socketpair as libc::__u32,
+                    0,
+                    0,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_RET | libc::BPF_K) as libc::__u16,
+                    libc::SECCOMP_RET_ALLOW,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_LD | libc::BPF_W | libc::BPF_ABS) as libc::__u16,
+                    16,
+                ),
+                libc::BPF_JUMP(
+                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    libc::AF_UNIX as libc::__u32,
+                    0,
+                    1,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_RET | libc::BPF_K) as libc::__u16,
+                    libc::SECCOMP_RET_ALLOW,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_RET | libc::BPF_K) as libc::__u16,
+                    libc::SECCOMP_RET_ERRNO | libc::EAFNOSUPPORT as libc::c_uint,
+                ),
+                libc::BPF_STMT(
+                    (libc::BPF_RET | libc::BPF_K) as libc::__u16,
+                    libc::SECCOMP_RET_KILL_PROCESS,
+                ),
+            ]
+        };
+        let mut program = program;
+        let prog = SockFprog {
+            len: program.len() as libc::c_ushort,
+            filter: program.as_mut_ptr(),
+        };
+        // SAFETY: `prctl` reads only its arguments. `NO_NEW_PRIVS` must be
+        // set before the filter and `SECCOMP_MODE_FILTER` installs it so
+        // neither this child nor any exec'd program can undo the denial.
+        if unsafe {
+            prctl(PR_SET_NO_NEW_PRIVS, 1usize, 0usize, 0usize, 0usize) != 0
+                || prctl(PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER as usize, &prog) != 0
+        } {
+            let label = concat!("oh-my-molik: network isolation refused: ", "seccomp\n");
+            let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    /// Where the build architecture has no audit token the fallback cannot
+    /// pin the filter, so refusing it keeps the spawn fail-closed.
+    #[cfg(all(
+        target_os = "linux",
+        not(any(target_arch = "x86_64", target_arch = "aarch64"))
+    ))]
+    fn socket_filter() -> io::Result<()> {
+        Err(io::Error::other("socket filter unsupported here"))
+    }
+
     /// Denies every network access the child could attempt: on Linux the
     /// child moves into fresh user, mount and network namespaces (loopback
-    /// only, down, and no host interfaces), on macOS the child compiles a
-    /// Seatbelt profile that rejects `network*`. Failure fails the spawn,
-    /// matching the caps rule: nothing runs without its isolation.
+    /// only, down, and no host interfaces), falling back to the seccomp
+    /// socket filter where the host refuses user namespaces; on macOS the
+    /// child compiles a Seatbelt profile that rejects `network*`. Failure
+    /// fails the spawn, matching the caps rule: nothing runs without its
+    /// isolation.
     #[allow(unsafe_code)]
     fn isolate() -> io::Result<()> {
         #[cfg(target_os = "linux")]
@@ -901,27 +1027,22 @@ mod exec_caps {
             // returns an errno on refusal.
             let flags = libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWNET;
             if unsafe { libc::unshare(flags) } != 0 {
-                let raw = io::Error::last_os_error();
-                let label = concat!("oh-my-molik: network isolation refused: ", "unshare\n");
+                // Hardened hosts refuse unprivileged user namespaces; the
+                // socket filter denies the families directly instead, and a
+                // refusal there still fails the spawn.
+                let label = concat!(
+                    "oh-my-molik: network namespaces refused, ",
+                    "denying sockets by filter\n"
+                );
                 let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
-                return Err(io::Error::new(
-                    raw.kind(),
-                    format!("oh-my-molik: network isolation refused: unshare: {raw}"),
-                ));
+                socket_filter()?;
+                return Ok(());
             }
             // Map the original ids 1:1 so the workspace stays accessible;
             // without the map the child runs as nobody and loses its files.
-            let write_map = |path: &str, body: String, step: &str| -> io::Result<()> {
-                std::fs::write(path, body).map_err(|raw| {
-                    io::Error::new(
-                        raw.kind(),
-                        format!("oh-my-molik: network isolation refused: {step}: {raw}"),
-                    )
-                })
-            };
-            write_map("/proc/self/setgroups", "deny".to_owned(), "setgroups")?;
-            write_map("/proc/self/uid_map", format!("0 {uid} 1\n"), "uid_map")?;
-            write_map("/proc/self/gid_map", format!("0 {gid} 1\n"), "gid_map")?;
+            std::fs::write("/proc/self/setgroups", "deny")?;
+            std::fs::write("/proc/self/uid_map", format!("0 {uid} 1\n"))?;
+            std::fs::write("/proc/self/gid_map", format!("0 {gid} 1\n"))?;
             Ok(())
         }
         #[cfg(target_os = "macos")]

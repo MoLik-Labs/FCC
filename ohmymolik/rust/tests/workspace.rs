@@ -751,6 +751,8 @@ mod exec {
     use super::temp;
     use oh_my_molik::workspace::Workspace;
     use std::fs;
+    #[cfg(target_os = "linux")]
+    use std::process::Command;
     #[cfg(unix)]
     use std::os::unix::fs::symlink;
 
@@ -795,6 +797,32 @@ mod exec {
         );
     }
 
+    // Hosts hardened with apparmor_restrict_unprivileged_userns refuse the
+    // namespaces, so assertions about the interface list apply only where
+    // namespaces actually work; the denial itself is asserted separately
+    // for both mechanisms.
+    #[cfg(target_os = "linux")]
+    fn namespaces_available() -> bool {
+        use std::os::unix::process::CommandExt;
+        let mut probe = Command::new("/bin/sh");
+        probe.arg("-c").arg("exit 0");
+        #[allow(unsafe_code)]
+        unsafe {
+            probe.pre_exec(|| {
+                // Test-only probe: a refusal is fine and just skips the
+                // namespace-specific assertion below.
+                if libc::unshare(libc::CLONE_NEWUSER) != 0 {
+                    std::process::exit(1);
+                }
+                Ok(())
+            });
+        }
+        probe
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
+    }
+
     // In the fresh network namespace /proc/net/dev lists only the down
     // loopback: two header lines plus one interface line.
     #[cfg(target_os = "linux")]
@@ -803,6 +831,9 @@ mod exec {
         let root = temp();
         fs::create_dir(root.join("sub")).unwrap();
         let workspace = Workspace::new(&root).unwrap().allow_executing();
+        if !namespaces_available() {
+            return;
+        }
         let reply = workspace.call(
             "run_command",
             &exec_args(&["sh", "-c", "wc -l < /proc/net/dev"], "sub", 1000),
@@ -810,6 +841,31 @@ mod exec {
         let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
         assert_eq!(evidence["exit"], serde_json::json!(0), "{reply}");
         assert_eq!(evidence["stdout"], serde_json::json!("3\n"), "{reply}");
+    }
+
+    // Whatever mechanism the host allows (fresh namespaces or the socket
+    // filter), the child cannot open a TCP connection through the loopback.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn exec_children_cannot_open_tcp_connections() {
+        let root = temp();
+        fs::create_dir(root.join("sub")).unwrap();
+        let workspace = Workspace::new(&root).unwrap().allow_executing();
+        let reply = workspace.call(
+            "run_command",
+            &exec_args(
+                &["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9"],
+                "sub",
+                3000,
+            ),
+        );
+        let evidence: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(
+            evidence["network_isolated"],
+            serde_json::json!(true),
+            "{reply}"
+        );
+        assert_ne!(evidence["exit"], serde_json::json!(0), "{reply}");
     }
 
     // The Seatbelt profile rejects socket creation, so the probe program
