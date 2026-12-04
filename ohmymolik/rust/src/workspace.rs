@@ -565,12 +565,7 @@ impl Workspace {
                 Ok(None) => {
                     if Instant::now() >= deadline {
                         timed_out = true;
-                        if Command::new("kill")
-                            .arg("-9")
-                            .arg(format!("-{}", child.id()))
-                            .output()
-                            .is_err()
-                        {
+                        if !exec_caps::kill_group(child.id()) {
                             let _ = child.kill();
                         }
                         break child.wait().map_err(|_| "cannot collect exit status")?;
@@ -858,10 +853,32 @@ mod exec_caps {
                 cap!("RLIMIT_CPU", libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
                 cap!("RLIMIT_FSIZE", libc::RLIMIT_FSIZE, MAX_EXEC_FILE_BYTES);
                 cap!("RLIMIT_NOFILE", libc::RLIMIT_NOFILE, MAX_EXEC_OPEN_FILES);
+                // Ignored dispositions survive exec, so an ancestor that set
+                // `SIGXFSZ` to `SIG_IGN` (cargo does) would let a capped
+                // writer limp past the cap on EFBIG errors instead of dying;
+                // the file cap is the signal, so restore the default first.
+                let mut default: libc::sigaction = std::mem::zeroed();
+                default.sa_sigaction = libc::SIG_DFL as usize;
+                if libc::sigaction(libc::SIGXFSZ, &default, std::ptr::null_mut()) != 0 {
+                    let label = concat!("oh-my-molik: resource cap refused: ", "SIGXFSZ\n");
+                    let _ = libc::write(2, label.as_ptr().cast(), label.len());
+                    return Err(io::Error::last_os_error());
+                }
                 isolate()?;
                 Ok(())
             });
         }
+    }
+
+    /// Kills the child's whole process group directly instead of spawning
+    /// the `kill` utility: the group was recorded at spawn, `kill(2)` needs
+    /// no PATH lookup or extra process, and an ignored `SIGCHLD` inherited
+    /// by this process cannot neuter an external helper.
+    #[allow(unsafe_code)]
+    pub(super) fn kill_group(pgid: u32) -> bool {
+        // SAFETY: `kill` is a plain syscall wrapper; it touches no memory
+        // this process owns and its errno is what the caller checks.
+        unsafe { libc::kill(-(pgid as i32), libc::SIGKILL) == 0 }
     }
 
     /// Denies every network access the child could attempt: on Linux the
@@ -873,6 +890,12 @@ mod exec_caps {
     fn isolate() -> io::Result<()> {
         #[cfg(target_os = "linux")]
         {
+            // The ids must be read before the namespace switch: afterwards
+            // they are unmapped and `getuid` reports the overflow uid, which
+            // no longer matches the caller's identity in the parent and
+            // makes the one-line map an unprivileged write may establish.
+            let uid = unsafe { libc::getuid() };
+            let gid = unsafe { libc::getgid() };
             // SAFETY: `unshare` detaches this fresh child into its own
             // namespaces before exec; it touches no parent-owned state and
             // returns an errno on refusal.
@@ -881,18 +904,24 @@ mod exec_caps {
                 let raw = io::Error::last_os_error();
                 let label = concat!("oh-my-molik: network isolation refused: ", "unshare\n");
                 let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
-                return Err(raw);
+                return Err(io::Error::new(
+                    raw.kind(),
+                    format!("oh-my-molik: network isolation refused: unshare: {raw}"),
+                ));
             }
             // Map the original ids 1:1 so the workspace stays accessible;
             // without the map the child runs as nobody and loses its files.
-            let uid = unsafe { libc::getuid() };
-            let gid = unsafe { libc::getgid() };
-            std::fs::write("/proc/self/setgroups", "deny")
-                .map_err(|_| io::Error::other("setgroups deny refused"))?;
-            std::fs::write("/proc/self/uid_map", format!("0 {uid} 1\n"))
-                .map_err(|_| io::Error::other("uid_map refused"))?;
-            std::fs::write("/proc/self/gid_map", format!("0 {gid} 1\n"))
-                .map_err(|_| io::Error::other("gid_map refused"))?;
+            let write_map = |path: &str, body: String, step: &str| -> io::Result<()> {
+                std::fs::write(path, body).map_err(|raw| {
+                    io::Error::new(
+                        raw.kind(),
+                        format!("oh-my-molik: network isolation refused: {step}: {raw}"),
+                    )
+                })
+            };
+            write_map("/proc/self/setgroups", "deny".to_owned(), "setgroups")?;
+            write_map("/proc/self/uid_map", format!("0 {uid} 1\n"), "uid_map")?;
+            write_map("/proc/self/gid_map", format!("0 {gid} 1\n"), "gid_map")?;
             Ok(())
         }
         #[cfg(target_os = "macos")]
