@@ -953,7 +953,7 @@ mod exec_caps {
                     4,
                 ),
                 libc::BPF_JUMP(
-                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     AUDIT_ARCH,
                     0,
                     8,
@@ -963,13 +963,13 @@ mod exec_caps {
                     0,
                 ),
                 libc::BPF_JUMP(
-                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     libc::SYS_socket as libc::__u32,
                     2,
                     0,
                 ),
                 libc::BPF_JUMP(
-                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     libc::SYS_socketpair as libc::__u32,
                     1,
                     0,
@@ -983,7 +983,7 @@ mod exec_caps {
                     16,
                 ),
                 libc::BPF_JUMP(
-                    (libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
+                    (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as libc::__u16,
                     libc::AF_UNIX as libc::__u32,
                     0,
                     1,
@@ -1012,13 +1012,30 @@ mod exec_caps {
         // neither this child nor any exec'd program can undo the denial.
         if unsafe {
             prctl(PR_SET_NO_NEW_PRIVS, 1usize, 0usize, 0usize, 0usize) != 0
-                || prctl(PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER as usize, &prog) != 0
+                || prctl(PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER as usize, &prog, 0usize, 0usize) != 0
         } {
             let label = concat!("oh-my-molik: network isolation refused: ", "seccomp\n");
             let _ = unsafe { libc::write(2, label.as_ptr().cast(), label.len()) };
             return Err(io::Error::last_os_error());
         }
         Ok(())
+    }
+
+    // Exercise the fallback even on hosts where namespaces work. Invalid
+    // BPF opcodes must be caught without relying on a hardened CI host.
+    #[cfg(all(test, target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
+    #[test]
+    #[allow(unsafe_code)]
+    fn socket_filter_installs_and_blocks_tcp_without_blocking_exec() {
+        let mut command = Command::new("/bin/bash");
+        command.env("LC_ALL", "C");
+        command.args(["-c", "if (exec 3<>/dev/tcp/127.0.0.1/9); then exit 1; fi; printf isolated"]);
+        unsafe { command.pre_exec(socket_filter); }
+        let output = command.output().expect("install socket filter and exec bash");
+        assert!(output.status.success(), "{:?}", output);
+        assert_eq!(output.stdout, b"isolated");
+        // A refused family, not merely a closed TCP port, proves filtering.
+        assert!(String::from_utf8_lossy(&output.stderr).contains("Address family not supported"), "{:?}", output);
     }
 
     /// Where the build architecture has no audit token the fallback cannot
