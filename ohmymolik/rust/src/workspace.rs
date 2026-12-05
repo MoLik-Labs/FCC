@@ -848,7 +848,7 @@ mod exec_caps {
                 if libc::setrlimit($resource, &limit) != 0 {
                     // The exec-status pipe carries only a raw errno, so the
                     // parent would lose any formatted message; name the
-                    // cap on the child's stderr and keep the real errno.
+                    // cap on the private diagnostics channel and keep the real errno.
                     let label = concat!("oh-my-molik: resource cap refused: ", $name, "\n");
                     let error = io::Error::last_os_error();
                     let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
@@ -1055,13 +1055,17 @@ mod exec_caps {
             }
             // Map the original ids 1:1 so the workspace stays accessible;
             // without the map the child runs as nobody and loses its files.
+            // Map our uid first: procfs may deny opening setgroups while
+            // the child still has an unmapped uid. The setgroups denial
+            // must still precede gid_map for an unprivileged group mapping.
             for (path, value) in [
-                ("/proc/self/setgroups", "deny".to_string()),
                 ("/proc/self/uid_map", format!("0 {uid} 1\n")),
+                ("/proc/self/setgroups", "deny".to_string()),
                 ("/proc/self/gid_map", format!("0 {gid} 1\n")),
             ] {
                 if let Err(error) = std::fs::write(path, value) {
                     let _ = unsafe { libc::write(diagnostic_fd, path.as_ptr().cast(), path.len()) };
+                    let _ = unsafe { libc::write(diagnostic_fd, b"\n".as_ptr().cast(), 1) };
                     return Err(error);
                 }
             }
