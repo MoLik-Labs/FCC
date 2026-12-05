@@ -204,3 +204,9 @@ needed for this shell. Semantic headings and native buttons remain accessible;
 decorative character art is hidden from screen readers. The cursor respects
 reduced motion, and the navigation becomes horizontally scrollable on mobile.
 The visual layer lives in `css/ascii-shell.css`; the WebGPU artwork stays intact.
+
+## Long-term product and engineering plan
+
+See [ROADMAP.vi.md](ROADMAP.vi.md) for the Vietnamese code audit, one-click versus
+advanced UX model, staged architecture changes, release gates and test strategy.
+The roadmap distinguishes proposed work from functionality already implemented.
