@@ -803,6 +803,12 @@ mod exec {
     // for both mechanisms.
     #[cfg(target_os = "linux")]
     fn namespaces_available() -> bool {
+        if std::fs::read_to_string("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
+            .map(|value| value.trim() == "1")
+            .unwrap_or(false)
+        {
+            return false;
+        }
         use std::os::unix::process::CommandExt;
         let mut probe = Command::new("/bin/sh");
         probe.arg("-c").arg("exit 0");

@@ -835,6 +835,13 @@ mod exec_caps {
     pub(super) fn apply(command: &mut Command) -> io::Result<std::os::unix::net::UnixStream> {
         use std::os::fd::AsRawFd;
         let (reader, writer) = std::os::unix::net::UnixStream::pair()?;
+        // Ubuntu AppArmor may allow unshare but refuse the subsequent id
+        // maps. Once inside that unmapped namespace there is no safe way
+        // back, so choose the syscall filter before entering it.
+        let prefer_filter = cfg!(target_os = "linux")
+            && std::fs::read_to_string("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
+                .map(|value| value.trim() == "1")
+                .unwrap_or(false);
         // `RLIMIT_*` and the resource parameter of `setrlimit` are typed per
         // platform (u32 on Linux GNU, c_int on macOS), so the caps go
         // through a local macro that keeps each platform's types intact
@@ -875,7 +882,7 @@ mod exec_caps {
                     let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
                     return Err(error);
                 }
-                if let Err(error) = isolate(writer.as_raw_fd()) {
+                if let Err(error) = isolate(writer.as_raw_fd(), prefer_filter) {
                     let label = b"network isolation setup failed\n";
                     let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
                     return Err(error);
@@ -1032,9 +1039,12 @@ mod exec_caps {
     /// fails the spawn, matching the caps rule: nothing runs without its
     /// isolation.
     #[allow(unsafe_code)]
-    fn isolate(diagnostic_fd: libc::c_int) -> io::Result<()> {
+    fn isolate(diagnostic_fd: libc::c_int, prefer_filter: bool) -> io::Result<()> {
         #[cfg(target_os = "linux")]
         {
+            if prefer_filter {
+                return socket_filter();
+            }
             // The ids must be read before the namespace switch: afterwards
             // they are unmapped and `getuid` reports the overflow uid, which
             // no longer matches the caller's identity in the parent and
@@ -1073,7 +1083,7 @@ mod exec_caps {
         }
         #[cfg(target_os = "macos")]
         {
-            let _ = diagnostic_fd;
+            let _ = (diagnostic_fd, prefer_filter);
             // SAFETY: `sandbox_init` compiles the profile into the calling
             // (freshly forked) process before exec and returns an error
             // buffer on failure, which this caller frees; it touches no

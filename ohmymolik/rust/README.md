@@ -128,3 +128,12 @@ Never use this library alone as permission to run shell commands or write files.
 No third-party source is vendored into this core; see the
 [research inventory](../../docs/oh-my-fox/research.md) for inspected projects and
 license notes. The root repository license applies.
+
+On Linux hosts advertising `apparmor_restrict_unprivileged_userns=1`, execution
+selects the seccomp socket-family filter before attempting a user namespace:
+AppArmor can permit `unshare` yet reject writing the ID maps, leaving a child
+unable to finish namespace setup. Other Linux hosts retain namespace isolation
+with seccomp fallback on `unshare` refusal. Failure to install either selected
+mechanism still refuses execution. Spawn errors include bounded private setup
+diagnostics alongside the original OS error; they never authorize an unisolated
+retry.
