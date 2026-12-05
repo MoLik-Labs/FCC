@@ -540,16 +540,23 @@ impl Workspace {
         // Caps go on inside the freshly forked child before the program
         // starts; a platform that rejects one fails the spawn rather than
         // running without its limits.
-        exec_caps::apply(&mut command);
+        let spawn_diagnostics = exec_caps::apply(&mut command)
+            .map_err(|_| "cannot create spawn diagnostics channel")?;
         // A refused cap or a missing program stays fail-closed but returns
         // JSON evidence the model can quote, including the OS error that
         // explains why nothing ran.
         let mut child = match command.spawn() {
             Ok(child) => child,
             Err(error) => {
+                use std::io::Read;
+                drop(command);
+                let _ = spawn_diagnostics.set_read_timeout(Some(Duration::from_millis(100)));
+                let mut detail = String::new();
+                let _ = spawn_diagnostics.take(1024).read_to_string(&mut detail);
                 return Ok(json!({
                     "error": "cannot start program",
                     "os_error": error.to_string(),
+                    "detail": detail,
                 })
                 .to_string())
             }
@@ -825,7 +832,9 @@ mod exec_caps {
     /// only async-signal-safe functions (`setrlimit`); returning the OS
     /// error aborts the spawn instead of exceeding the policy.
     #[allow(unsafe_code)]
-    pub(super) fn apply(command: &mut Command) {
+    pub(super) fn apply(command: &mut Command) -> io::Result<std::os::unix::net::UnixStream> {
+        use std::os::fd::AsRawFd;
+        let (reader, writer) = std::os::unix::net::UnixStream::pair()?;
         // `RLIMIT_*` and the resource parameter of `setrlimit` are typed per
         // platform (u32 on Linux GNU, c_int on macOS), so the caps go
         // through a local macro that keeps each platform's types intact
@@ -841,13 +850,14 @@ mod exec_caps {
                     // parent would lose any formatted message; name the
                     // cap on the child's stderr and keep the real errno.
                     let label = concat!("oh-my-molik: resource cap refused: ", $name, "\n");
-                    let _ = libc::write(2, label.as_ptr().cast(), label.len());
-                    return Err(io::Error::last_os_error());
+                    let error = io::Error::last_os_error();
+                    let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
+                    return Err(error);
                 }
             }};
         }
         unsafe {
-            command.pre_exec(|| -> io::Result<()> {
+            command.pre_exec(move || -> io::Result<()> {
                 #[cfg(target_os = "linux")]
                 cap!("RLIMIT_AS", libc::RLIMIT_AS, MAX_EXEC_MEMORY_BYTES);
                 cap!("RLIMIT_CPU", libc::RLIMIT_CPU, MAX_EXEC_CPU_SECONDS);
@@ -861,13 +871,19 @@ mod exec_caps {
                 default.sa_sigaction = libc::SIG_DFL;
                 if libc::sigaction(libc::SIGXFSZ, &default, std::ptr::null_mut()) != 0 {
                     let label = concat!("oh-my-molik: resource cap refused: ", "SIGXFSZ\n");
-                    let _ = libc::write(2, label.as_ptr().cast(), label.len());
-                    return Err(io::Error::last_os_error());
+                    let error = io::Error::last_os_error();
+                    let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
+                    return Err(error);
                 }
-                isolate()?;
+                if let Err(error) = isolate(writer.as_raw_fd()) {
+                    let label = b"network isolation setup failed\n";
+                    let _ = libc::write(writer.as_raw_fd(), label.as_ptr().cast(), label.len());
+                    return Err(error);
+                }
                 Ok(())
             });
         }
+        Ok(reader)
     }
 
     /// Kills the child's whole process group directly instead of spawning
@@ -1016,7 +1032,7 @@ mod exec_caps {
     /// fails the spawn, matching the caps rule: nothing runs without its
     /// isolation.
     #[allow(unsafe_code)]
-    fn isolate() -> io::Result<()> {
+    fn isolate(diagnostic_fd: libc::c_int) -> io::Result<()> {
         #[cfg(target_os = "linux")]
         {
             // The ids must be read before the namespace switch: afterwards
@@ -1039,13 +1055,21 @@ mod exec_caps {
             }
             // Map the original ids 1:1 so the workspace stays accessible;
             // without the map the child runs as nobody and loses its files.
-            std::fs::write("/proc/self/setgroups", "deny")?;
-            std::fs::write("/proc/self/uid_map", format!("0 {uid} 1\n"))?;
-            std::fs::write("/proc/self/gid_map", format!("0 {gid} 1\n"))?;
+            for (path, value) in [
+                ("/proc/self/setgroups", "deny".to_string()),
+                ("/proc/self/uid_map", format!("0 {uid} 1\n")),
+                ("/proc/self/gid_map", format!("0 {gid} 1\n")),
+            ] {
+                if let Err(error) = std::fs::write(path, value) {
+                    let _ = unsafe { libc::write(diagnostic_fd, path.as_ptr().cast(), path.len()) };
+                    return Err(error);
+                }
+            }
             Ok(())
         }
         #[cfg(target_os = "macos")]
         {
+            let _ = diagnostic_fd;
             // SAFETY: `sandbox_init` compiles the profile into the calling
             // (freshly forked) process before exec and returns an error
             // buffer on failure, which this caller frees; it touches no
