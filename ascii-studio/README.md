@@ -192,3 +192,15 @@ top-down rows, and pipeline creation is awaited before claiming the canvas.
 Frame buffers and bind groups are reused. Image imports reject files over 20 MB,
 report decoding errors, close image bitmaps, ignore stale decodes and bound output
 height to 300 rows. Clipboard failures offer the text-download alternative.
+
+### ASCII-native interface
+
+The interface itself now follows the medium: a static `#`-built wordmark
+(generated from the bundled bitmap font), numbered command tabs, bracketed
+controls, dashed terminal frames with `+` joints, and four preformatted character
+illustrations. Courier typography, square corners and mint-on-ink colors replace
+the editorial serif/sans-serif styling. No image assets or external fonts are
+needed for this shell. Semantic headings and native buttons remain accessible;
+decorative character art is hidden from screen readers. The cursor respects
+reduced motion, and the navigation becomes horizontally scrollable on mobile.
+The visual layer lives in `css/ascii-shell.css`; the WebGPU artwork stays intact.

@@ -6,6 +6,7 @@
   <title>ASCII STUDIO — WebGPU glyph engine</title>
   <meta name="description" content="An ASCII art studio: glow-shark hero, particle reign, halftone scenes plus image→ascii, pfp, banner and shader tools. WebGPU with Canvas2D fallback.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ascii-shell.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13' fill='%2367d4ff'>▚</text></svg>">
 </head>
 <body>
@@ -19,25 +20,29 @@
 
   <header class="topbar">
     <div class="brand" aria-label="ASCII Studio">
-      <pre aria-hidden="true">▙▂ ▚▘▝▖</pre>
+      <pre aria-hidden="true">[ a/s ]</pre>
       <h1>ASCII&nbsp;STUDIO</h1>
       <span id="backend-badge" class="badge">renderer: …</span>
     </div>
     <nav class="tabs" aria-label="Views">
-      <button class="tab active" data-view="abyss" title="hotkey 1">◇ abyss</button>
-      <button class="tab" data-view="reign" title="hotkey 2">◈ reign</button>
-      <button class="tab" data-view="halftone" title="hotkey 3">◉ halftone</button>
-      <button class="tab" data-view="image" title="hotkey 4">≡ image→ascii</button>
-      <button class="tab" data-view="pfp" title="hotkey 5">☺ pfp</button>
-      <button class="tab" data-view="banner" title="hotkey 6">▤ banner</button>
-      <button class="tab" data-view="shader" title="hotkey 7">✦ shader</button>
+      <button class="tab active" data-view="abyss" title="hotkey 1">01 / abyss</button>
+      <button class="tab" data-view="reign" title="hotkey 2">02 / reign</button>
+      <button class="tab" data-view="halftone" title="hotkey 3">03 / halftone</button>
+      <button class="tab" data-view="image" title="hotkey 4">04 / image→ascii</button>
+      <button class="tab" data-view="pfp" title="hotkey 5">05 / pfp</button>
+      <button class="tab" data-view="banner" title="hotkey 6">06 / banner</button>
+      <button class="tab" data-view="shader" title="hotkey 7">07 / shader</button>
     </nav>
   </header>
 
   <main>
     <div class="studio-intro">
-      <div><p class="eyebrow">THE CHARACTER LAB / VOL. 001</p><h2>A little less pixel.<br>A lot more <em>character.</em></h2><p class="intro-desc">An interactive playground for images made of text.<br>Explore a world, or turn something of your own into art.</p></div>
-      <div class="intro-actions"><button class="primary-action" data-go="image">Create your ASCII ↗</button><span>No sign-up. No uploads to a server.<br>Just you, your browser, and a few thousand glyphs.</span></div>
+      <div><p class="eyebrow">~/character-lab &nbsp; / &nbsp; session_001</p><h2 class="ascii-heading"><span class="sr-only">ASCII Studio. Make something out of characters.</span><span class="ascii-wordmark" aria-hidden="true"> ###   ####  #### ##### #####
+#   # #     #       #     #
+#####  ###  #       #     #
+#   #     # #       #     #
+#   # ####   #### ##### #####</span><span class="terminal-subtitle" aria-hidden="true">S T U D I O <span class="cursor">_</span></span></h2><p class="intro-desc">&gt; Not pixels. Characters.<br>&gt; Explore the scenes. Make something of your own.</p></div>
+      <div class="intro-actions"><button class="primary-action" data-go="image">[ + CREATE ASCII ]</button><span>// local-first. no account required.<br>// your images never leave this browser.</span></div>
     </div>
     <div class="workspace-bar"><div><span class="live-dot"></span><span id="workspace-title">01 / THE ABYSS</span><span class="workspace-tag">INTERACTIVE CANVAS</span></div><div class="render-actions"><button id="pause-render" type="button">Ⅱ Pause</button><button id="export-frame" type="button">↓ Save frame</button></div></div>
     <!-- ══ scene: ABYSS (hero, reference 1) ══ -->
@@ -46,8 +51,8 @@
         <canvas class="stage" aria-label="ASCII shark neon hero"></canvas>
         <div class="overlay hero-copy">
           <p class="kicker">// glyph engine · webgpu · zero dependencies</p>
-          <h2 class="glow">THE ABYSS<br>RENDERS IN TEXT</h2>
-          <p class="sub">every pixel is a character</p>
+          <h2 class="glow">[ THE ABYSS ]<br>render(world, text)</h2>
+          <p class="sub">// every pixel is a character</p>
         </div>
         <div class="overlay hintchip">move to stir&nbsp;·&nbsp;hold to pulse&nbsp;·&nbsp;keys 1–7</div>
       </div>
@@ -100,16 +105,33 @@
   </main>
 
   <aside class="explore-strip" aria-label="Create something of your own">
-    <div class="strip-intro"><span class="eyebrow">MAKE IT YOURS</span><h3>From looking to making.</h3><p>Four tools. Endless characters.</p></div>
-    <button data-go="image"><span class="card-icon">▧</span><strong>Image to ASCII <b>↗</b></strong><small>Give your images a new language.</small><span class="card-meta">01 / TXT · SVG · PNG</span></button>
-    <button data-go="pfp"><span class="card-icon">◉</span><strong>A different identity <b>↗</b></strong><small>A profile picture, unmistakably you.</small><span class="card-meta">02 / PROFILE STUDIO</span></button>
-    <button data-go="banner"><span class="card-icon">Aa</span><strong>Say it in characters <b>↗</b></strong><small>Big words. Tiny building blocks.</small><span class="card-meta">03 / TEXT BANNERS</span></button>
-    <button data-go="shader"><span class="card-icon">✳</span><strong>Play with the field <b>↗</b></strong><small>Tune the math. Find your rhythm.</small><span class="card-meta">04 / LIVE SHADERS</span></button>
+    <div class="strip-intro"><span class="eyebrow">+-- /usr/bin/create --+</span><h3>Choose your command.</h3><p>Four tools. Endless characters.</p></div>
+    <button data-go="image"><span class="card-icon" aria-hidden="true">+------------+
+| .:oOOo:.   |
+| :O####O:.  |
+|  ':oo:..   |
++------------+</span><strong>Image to ASCII <b>↗</b></strong><small>Give your images a new language.</small><span class="card-meta">01 / TXT · SVG · PNG</span></button>
+    <button data-go="pfp"><span class="card-icon" aria-hidden="true">    .----.
+   / .  . \
+   |  --  |
+  /'------'\
+ /__________\</span><strong>A different identity <b>↗</b></strong><small>A profile picture, unmistakably you.</small><span class="card-meta">02 / PROFILE STUDIO</span></button>
+    <button data-go="banner"><span class="card-icon" aria-hidden="true"> #  #  ###
+ #  #   #
+ ####   #
+ #  #   #
+ #  #  ###</span><strong>Say it in characters <b>↗</b></strong><small>Big words. Tiny building blocks.</small><span class="card-meta">03 / TEXT BANNERS</span></button>
+    <button data-go="shader"><span class="card-icon" aria-hidden="true"> . : + * + : .
+ : + * # * + :
+ + * # @ # * +
+ : + * # * + :
+ . : + * + : .</span><strong>Play with the field <b>↗</b></strong><small>Tune the math. Find your rhythm.</small><span class="card-meta">04 / LIVE SHADERS</span></button>
   </aside>
   <div id="studio-notice" role="status" aria-live="polite"></div>
   <div id="hud" aria-hidden="true"></div>
 
   <footer>
+    <div class="terminal-end" aria-hidden="true">+── END OF BUFFER ──────────────────────────────────────+<br> &gt; keep making things<span class="cursor">_</span></div>
     <p>
       ASCII STUDIO · built with a WebGPU glyph engine (Canvas2D fallback) · scenes homage:
       neon ascii shark · "TO REIGN" · halftone fog. Credits &amp; tool index in the
