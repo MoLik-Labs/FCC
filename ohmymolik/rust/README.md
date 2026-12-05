@@ -87,9 +87,12 @@ replacement an `edit_file` call would make under its current checks.
 program per call, no shell, empty environment, workspace-relative cwd,
 per-stream output caps, POSIX resource caps (120 s CPU, 128 MiB per
 written file, 512 open descriptors, plus a 1 GiB address space cap on
-Linux only — macOS cannot enforce one) applied between fork and exec and
-a hard timeout that ends the process group; it
-stays refused where support is missing and never reaches the MCP server.
+Linux only — macOS cannot enforce one) applied between fork and exec, a
+hard timeout that ends the process group, and native network isolation —
+fresh namespaces on Linux (a seccomp socket filter where the host refuses
+them), a Seatbelt profile on macOS, with a refusal
+where no primitive exists — so it
+never reaches the MCP server on unsupported platforms.
 `begin_execution` claims a call once and `record_result` accepts only the
 claimed ID. Calls execute sequentially and every call result is returned in
 model order. There are per-item, transcript, batch and turn limits; lengths
@@ -125,3 +128,12 @@ Never use this library alone as permission to run shell commands or write files.
 No third-party source is vendored into this core; see the
 [research inventory](../../docs/oh-my-fox/research.md) for inspected projects and
 license notes. The root repository license applies.
+
+On Linux hosts advertising `apparmor_restrict_unprivileged_userns=1`, execution
+selects the seccomp socket-family filter before attempting a user namespace:
+AppArmor can permit `unshare` yet reject writing the ID maps, leaving a child
+unable to finish namespace setup. Other Linux hosts retain namespace isolation
+with seccomp fallback on `unshare` refusal. Failure to install either selected
+mechanism still refuses execution. Spawn errors include bounded private setup
+diagnostics alongside the original OS error; they never authorize an unisolated
+retry.

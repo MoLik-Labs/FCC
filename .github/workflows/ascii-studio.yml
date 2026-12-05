@@ -1,0 +1,36 @@
+name: ASCII Studio quality
+on:
+  pull_request:
+    paths: ['ascii-studio/**', '.github/workflows/ascii-studio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ascii-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ascii-studio/package-lock.json
+      - run: npm ci
+      - run: npm test && npm run check
+      - run: npx playwright install --with-deps chromium
+      - name: Browser interaction and export checks
+        run: |
+          python3 -m http.server 8080 --bind 0.0.0.0 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          PLAYWRIGHT_STANDARD=1 STUDIO_URL=http://127.0.0.1:8080 npm run test:browser
+          FORCE_CANVAS2D=1 PLAYWRIGHT_STANDARD=1 STUDIO_URL=http://127.0.0.1:8080 npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ascii-studio-screenshots
+          path: ascii-studio/test-results/
+          if-no-files-found: ignore

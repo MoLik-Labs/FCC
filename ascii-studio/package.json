@@ -1,0 +1,17 @@
+{
+  "name": "ascii-studio",
+  "private": true,
+  "type": "module",
+  "description": "ASCII art studio: WebGPU glyph engine scenes + converter tools",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "check": "node scripts/check-wgsl.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@sparticuz/chromium": "^138.0.2",
+    "wgsl_reflect": "^1.6.0"
+  }
+}
