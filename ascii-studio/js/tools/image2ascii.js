@@ -1,166 +1,135 @@
-// Tool: IMAGE → ASCII — the classic converter (upload or the built-in demo
-// subject), live preview, color modes, dithering, text/PNG/SVG export.
-
 import { CHARSETS, charsetList } from '../core/charsets.js';
 import { ditherNames } from '../core/dither.js';
-import {
-  buildAsciiGrid,
-  cellsToText,
-  cellsToCanvas,
-  cellsToSVG,
-  demoImage,
-  COLOR_MODES,
-} from './common.js';
+import { buildAsciiGrid, cellsToText, cellsToCanvas, cellsToSVG, demoImage } from './common.js';
 import { downloadText, downloadBlob } from '../core/util.js';
+import { readLocalImage } from '../core/image-import.js';
+import { DEFAULTS, PRESETS, createHistory, parseRecipe, recipe } from './image-state.js';
 
+const STORAGE = 'ascii-studio.image.settings.v1';
 export function mountImage2Ascii(panel) {
-  panel.innerHTML = `
-    <div class="tool-grid">
-      <div class="tool-controls">
-        <label class="file-label">Source
-          <input type="file" id="i2a-file" accept="image/*">
-        </label>
-        <button class="ghost" id="i2a-demo" type="button">use demo subject</button>
-        <label>Width <span class="val" id="i2a-cols-v">120</span> cols
-          <input type="range" id="i2a-cols" min="40" max="200" value="120">
-        </label>
-        <label>Charset
-          <select id="i2a-charset">${charsetList().map((c) => `<option value="${c}" ${c === 'standard' ? 'selected' : ''}>${c}</option>`).join('')}</select>
-        </label>
-        <label>Dither
-          <select id="i2a-dither">${ditherNames().map((d) => `<option value="${d}" ${d === 'none' ? 'selected' : ''}>${d}</option>`).join('')}</select>
-        </label>
-        <label>Color
-          <select id="i2a-color">${COLOR_MODES.map((c) => `<option value="${c}" ${c === 'palette' ? 'selected' : ''}>${c}</option>`).join('')}</select>
-        </label>
-        <label>Palette
-          <select id="i2a-palette">${['abyss', 'ice', 'matrix', 'amber', 'coral', 'mono'].map((p) => `<option>${p}</option>`).join('')}</select>
-        </label>
-        <label>Contrast <input type="range" id="i2a-contrast" min="30" max="220" value="100"></label>
-        <label class="check"><input type="checkbox" id="i2a-invert"> invert ramp</label>
-        <div class="btn-row">
-          <button id="i2a-copy" type="button">copy text</button>
-          <button id="i2a-txt" type="button">.txt</button>
-          <button id="i2a-svg" type="button">.svg</button>
-          <button id="i2a-png" type="button">.png</button>
-        </div>
-        <p class="hint">Drop an image anywhere on the panel. Everything runs locally in your browser.</p>
-      </div>
-      <div class="tool-stage" id="i2a-stage">
-        <pre id="i2a-out" class="ascii-out">loading…</pre>
-      </div>
-    </div>`;
-
-  const $ = (id) => panel.querySelector('#' + id);
-  const out = $('i2a-out');
-  let image = null;
-
+  const options = values => values.map(v => `<option value="${v}">${v}</option>`).join('');
+  const slider = (id, name, min, max) => `<label>${name} <output id="i2a-${id}-v"></output><input id="i2a-${id}" type="range" min="${min}" max="${max}"></label>`;
+  panel.innerHTML = `<div class="tool-grid">
+    <div class="tool-controls">
+      <p class="eyebrow">01 / SOURCE → STYLE → EXPORT</p>
+      <label class="file-label">[ OPEN IMAGE ]<input type="file" id="i2a-file" accept="image/*"></label>
+      <button class="ghost" id="i2a-demo" type="button">[ use demo ]</button>
+      <p class="hint">Drop here or paste an image while this tool is open. Local processing. Max 20 MB.</p>
+      <label>One-click look<select id="i2a-preset">${options(Object.keys(PRESETS))}<option value="custom" disabled>custom / modified</option></select></label>
+      ${slider('cols','Width · columns',40,200)}
+      <label>Color<select id="i2a-color">${options(['mono','palette','original'])}</select></label>
+      <label>Palette<select id="i2a-palette">${options(['abyss','ice','matrix','amber','coral','mono'])}</select></label>
+      <div class="btn-row"><button id="i2a-undo">Undo</button><button id="i2a-redo">Redo</button><button id="i2a-reset">Reset look</button></div>
+      <details class="fine-tune"><summary>[ + FINE TUNE ]</summary>
+        <label>Charset<select id="i2a-charset">${options(charsetList())}</select></label>
+        <label>Dithering<select id="i2a-dither">${options(ditherNames())}</select></label>
+        ${slider('strength','Dither strength · %',0,100)}
+        ${slider('contrast','Contrast · %',30,220)}
+        ${slider('brightness','Brightness',-80,80)}
+        ${slider('gamma','Gamma · %',30,250)}
+        <label class="check"><input type="checkbox" id="i2a-invert">Invert ramp</label>
+        <label>Background / alpha matte<input id="i2a-matte" type="color"></label>
+        <p class="hint">Transparent source pixels blend onto this background before conversion.</p>
+      </details>
+      <div class="export-group"><label>Download as<select id="i2a-format">${options(['png','svg','txt'])}</select></label>
+      <label>PNG scale<select id="i2a-scale"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+      <button class="primary-action" id="i2a-download">[ ↓ DOWNLOAD PNG ]</button>
+      <button id="i2a-copy">[ copy text ]</button></div>
+      <details class="fine-tune"><summary>[ RECIPE / SETTINGS ]</summary>
+        <p class="hint">Saves settings only, not the source image. Reselect your image after reopening.</p>
+        <div class="btn-row"><button id="i2a-recipe-save">Export recipe</button><button id="i2a-recipe-open">Import recipe</button></div>
+        <input id="i2a-recipe-file" type="file" accept=".json,application/json" hidden>
+        <button id="i2a-forget">Clear saved settings</button>
+      </details>
+      <p class="hint" id="i2a-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="tool-stage" id="i2a-stage"><div class="preview-toolbar"><span id="i2a-info">preview</span><label>Zoom <select id="i2a-zoom"><option value="fit">fit</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label></div><div class="preview-viewport"><canvas id="i2a-canvas" aria-label="ASCII image preview"></canvas></div></div>
+  </div>`;
+  const $ = id => panel.querySelector('#i2a-' + id);
+  const status = text => { $('status').textContent = text; };
+  let initial = DEFAULTS;
+  try { const saved = localStorage.getItem(STORAGE); if(saved) initial = parseRecipe(saved); }
+  catch { status('Saved settings unavailable. Starting with defaults.'); }
+  const history = createHistory(initial);
+  let image = demoImage(), current = null, loadVersion = 0, timer = null;
+  const keys = Object.keys(DEFAULTS);
+  const controls = () => Object.fromEntries(keys.map(key => {
+    const el = $(key);
+    return [key, el.type === 'checkbox' ? el.checked : ['cols','contrast','brightness','gamma','strength','scale'].includes(key) ? +el.value : el.value];
+  }));
+  function persist() {
+    try { localStorage.setItem(STORAGE, recipe(history.value)); status('Settings saved locally · source image is not saved.'); }
+    catch { status('Local storage unavailable. Export a recipe to keep your settings.'); }
+  }
+  function sync() {
+    const value = history.value;
+    for(const key of keys) { const el=$(key); if(el.type==='checkbox') el.checked=value[key]; else el.value=value[key]; }
+    $('preset').value = Object.keys(PRESETS).find(k => {
+      const p = PRESETS[k];
+      return keys.filter(key=>!['format','scale'].includes(key)).every(key=>p[key]===value[key]);
+    }) || 'custom';
+    $('undo').disabled=!history.canUndo; $('redo').disabled=!history.canRedo;
+    for(const key of ['cols','contrast','brightness','gamma','strength']) $(key+'-v').textContent=value[key];
+    $('download').textContent=`[ ↓ DOWNLOAD ${value.format.toUpperCase()} ]`;
+  }
+  function zoom() {
+    const canvas=$('canvas');
+    if($('zoom').value==='fit') { canvas.style.width='100%'; canvas.style.maxWidth=canvas.width+'px'; }
+    else { canvas.style.width=canvas.width * +$('zoom').value+'px'; canvas.style.maxWidth='none'; }
+  }
   function render() {
-    if (!image) return;
-    const cols = +$('i2a-cols').value;
-    const rows = Math.max(1, Math.min(300, Math.round((image.height / image.width) * cols * 0.5)));
-    const cells = buildAsciiGrid(image, cols, rows, {
-      charset: CHARSETS[$('i2a-charset').value] ?? CHARSETS.standard,
-      ditherName: $('i2a-dither').value,
-      colorMode: $('i2a-color').value,
-      palette: $('i2a-palette').value,
-      contrast: +$('i2a-contrast').value / 100,
-      invert: $('i2a-invert').checked,
+    clearTimeout(timer); timer=null;
+    const s=controls(), cols=s.cols;
+    const rows=Math.max(1,Math.min(300,Math.round(image.height/image.width*cols*0.5)));
+    const matte=[1,3,5].map(i=>parseInt(s.matte.slice(i,i+2),16));
+    const cells=buildAsciiGrid(image,cols,rows,{charset:CHARSETS[s.charset],ditherName:s.dither,colorMode:s.color,palette:s.palette,contrast:s.contrast/100,brightness:s.brightness/100,gamma:s.gamma/100,ditherStrength:s.strength/100,invert:s.invert,matte});
+    // White-matte print preset: neutral dark glyphs, not pale tinted terminal ink.
+    if(s.color==='mono') for(const c of cells) c.color = s.matte==='#ffffff' ? [16,22,26] : [190,214,218];
+    const snapshot=cellsToCanvas(cells,cols,rows,{fontSize:10,cellW:6,cellH:12,background:s.matte});
+    const canvas=$('canvas'); canvas.width=snapshot.width; canvas.height=snapshot.height;
+    canvas.getContext('2d').drawImage(snapshot,0,0);
+    current={cells,cols,rows,settings:s,text:cellsToText(cells,cols,rows)};
+    $('info').textContent=`${cols} × ${rows} cells · ${cols*rows} glyph slots`;
+    zoom();
+  }
+  function commit() { clearTimeout(timer); history.commit(controls()); sync(); persist(); render(); }
+  for(const key of keys) {
+    const el=$(key);
+    el.addEventListener('input',()=>{
+      if($(key+'-v')) $(key+'-v').textContent=el.value;
+      clearTimeout(timer); timer=setTimeout(render,90);
     });
-    const mode = $('i2a-color').value;
-    if (mode === 'mono') {
-      out.textContent = cellsToText(cells, cols, rows);
-      out.style.color = '#9fb8d8';
-    } else {
-      // per-cell colored preview (palette / original RGB)
-      let html = '';
-      for (let y = 0; y < rows; y++) {
-        let line = '';
-        for (let x = 0; x < cols; x++) {
-          const c = cells[y * cols + x];
-          if (c.ch === ' ') { line += ' '; continue; }
-          line += `<span style="color:rgb(${c.color[0] | 0},${c.color[1] | 0},${c.color[2] | 0})">${escGlyph(c.ch)}</span>`;
-        }
-        html += line.replace(/\s+$/, '') + '\n';
-      }
-      out.innerHTML = html;
-      out.style.color = '';
-    }
-    current = { cells, cols, rows };
+    // change groups a full slider drag into one undo step.
+    el.addEventListener('change',commit);
   }
-  let current = null;
-
-  function escGlyph(ch) {
-    return ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
-  }
-
-  let loadVersion = 0;
-  const status = document.createElement('p');
-  status.className = 'hint'; status.setAttribute('role', 'status');
-  panel.querySelector('.tool-controls').append(status);
-  const loadFile = async (file) => {
-    const version = ++loadVersion;
-    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) {
-      status.textContent = 'Choose an image smaller than 20 MB.';
-      return;
-    }
-    status.textContent = 'Reading image locally…';
-    try {
-      const bm = await createImageBitmap(file);
-      try {
-        if (version !== loadVersion) return;
-        const c = document.createElement('canvas');
-        const scale = Math.min(1, 640 / Math.max(bm.width, bm.height));
-        c.width = Math.max(1, Math.round(bm.width * scale));
-        c.height = Math.max(1, Math.round(bm.height * scale));
-        const ctx = c.getContext('2d');
-        ctx.drawImage(bm, 0, 0, c.width, c.height);
-        image = ctx.getImageData(0, 0, c.width, c.height);
-        render();
-        status.textContent = 'Ready. Adjust the controls or export your artwork.';
-      } finally { bm.close(); }
-    } catch {
-      if (version === loadVersion) status.textContent = 'Could not read this image. Try a PNG, JPEG or WebP.';
-    }
+  $('preset').addEventListener('change',()=>{ if(PRESETS[$('preset').value]) { history.commit({...PRESETS[$('preset').value],format:history.value.format,scale:history.value.scale}); sync();persist();render(); } });
+  $('reset').addEventListener('click',()=>{ history.commit({...DEFAULTS,format:history.value.format,scale:history.value.scale});sync();persist();render(); });
+  for(const method of ['undo','redo']) $(method).addEventListener('click',()=>{history[method]();sync();persist();render();});
+  $('zoom').addEventListener('change',zoom);
+  const loadFile=async file=>{
+    const version=++loadVersion;status('Reading image locally…');
+    try { const decoded=await readLocalImage(file); if(version!==loadVersion) return; image=decoded;render();status('Image ready. Choose a look or download now.'); }
+    catch(error) { if(version===loadVersion) status(error.message); }
   };
-
-  $('i2a-file').addEventListener('change', (e) => e.target.files[0] && loadFile(e.target.files[0]));
-  $('i2a-demo').addEventListener('click', () => {
-    ++loadVersion;
-    image = demoImage();
-    render();
-    status.textContent = 'Demo ready. Try your own image whenever you like.';
+  $('file').addEventListener('change',e=>{if(e.target.files[0]) loadFile(e.target.files[0]);e.target.value='';});
+  $('demo').addEventListener('click',()=>{++loadVersion;image=demoImage();render();status('Demo ready. Your settings are unchanged.');});
+  panel.addEventListener('dragover',e=>e.preventDefault());
+  panel.addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f) loadFile(f);});
+  document.addEventListener('paste',e=>{if(panel.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return;const item=[...(e.clipboardData?.items || [])].find(i=>i.type.startsWith('image/'));if(item){e.preventDefault();loadFile(item.getAsFile());}});
+  $('copy').addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText(current.text);status('ASCII copied.');}catch{status('Clipboard blocked. Download TXT instead.');}});
+  $('download').addEventListener('click',()=>{
+    render(); const {cells,cols,rows,settings:s,text}=current;
+    if(s.format==='txt') {downloadText(text,'ascii.txt');status('TXT download requested.');}
+    if(s.format==='svg') {downloadText(cellsToSVG(cells,cols,rows,{fontSize:10,cellW:6,cellH:12,background:s.matte}),'ascii.svg','image/svg+xml');status('SVG download requested.');}
+    if(s.format==='png') cellsToCanvas(cells,cols,rows,{fontSize:10*s.scale,cellW:6*s.scale,cellH:12*s.scale,background:s.matte}).toBlob(blob=>{if(blob){downloadBlob(blob,'ascii.png');status('PNG download requested.');}else status('PNG encoding failed. Try SVG.');});
   });
-  panel.addEventListener('drop', (e) => {
-    e.preventDefault();
-    const f = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/'));
-    if (f) loadFile(f);
+  $('recipe-save').addEventListener('click',()=>{history.commit(controls());downloadText(recipe(history.value),'ascii-recipe.json','application/json');sync();});
+  $('recipe-open').addEventListener('click',()=>$('recipe-file').click());
+  $('recipe-file').addEventListener('change',async e=>{
+    const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    try { if(f.size>32768) throw new Error('Recipe exceeds 32 KB');history.commit(parseRecipe(await f.text()));sync();persist();render();status('Recipe applied. Source image is unchanged.'); }
+    catch(error){status('Cannot import recipe: '+error.message);}
   });
-  panel.addEventListener('dragover', (e) => e.preventDefault());
-  for (const id of ['i2a-cols', 'i2a-charset', 'i2a-dither', 'i2a-color', 'i2a-palette', 'i2a-contrast', 'i2a-invert']) {
-    $(id).addEventListener('input', () => {
-      $('i2a-cols-v').textContent = $('i2a-cols').value;
-      render();
-    });
-  }
-  $('i2a-copy').addEventListener('click', async () => {
-    if (!current) return;
-    try { await navigator.clipboard.writeText(out.textContent); status.textContent = 'ASCII copied to clipboard.'; }
-    catch { status.textContent = 'Clipboard blocked. Use the .txt download instead.'; }
-  });
-  $('i2a-txt').addEventListener('click', () => current && downloadText(out.textContent, 'ascii.txt'));
-  $('i2a-svg').addEventListener('click', () => {
-    if (!current) return;
-    const svg = cellsToSVG(current.cells, current.cols, current.rows, { fontSize: 10 });
-    downloadText(svg, 'ascii.svg', 'image/svg+xml');
-  });
-  $('i2a-png').addEventListener('click', () => {
-    if (!current) return;
-    cellsToCanvas(current.cells, current.cols, current.rows, { fontSize: 9, cellW: 6, cellH: 11.4 }).toBlob((b) =>
-      b && downloadBlob(b, 'ascii.png'),
-    );
-  });
-
-  image = demoImage();
-  render();
+  $('forget').addEventListener('click',()=>{try{localStorage.removeItem(STORAGE);status('Saved settings cleared. Current work is unchanged; future edits save again.');}catch{status('Storage unavailable.');}});
+  sync();render();
 }

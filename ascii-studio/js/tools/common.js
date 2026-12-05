@@ -10,7 +10,8 @@ import { rampIndex } from '../core/charsets.js';
 import { PALETTES } from '../core/util.js';
 
 // Sample `image` into cols×rows cells with box averaging.
-export function sampleGrid(image, cols, rows) {
+export function sampleGrid(image, cols, rows, matte = [4,8,15]) {
+  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols * rows > 100000) throw new Error('Invalid grid dimensions');
   const { data, width: w, height: h } = image;
   const rgb = new Float32Array(cols * rows * 3);
   const lum = new Float32Array(cols * rows);
@@ -27,9 +28,10 @@ export function sampleGrid(image, cols, rows) {
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
           const p = (y * w + x) * 4;
-          r += data[p];
-          g += data[p + 1];
-          b += data[p + 2];
+          const a = data[p + 3] / 255;
+          r += data[p] * a + matte[0] * (1-a);
+          g += data[p + 1] * a + matte[1] * (1-a);
+          b += data[p + 2] * a + matte[2] * (1-a);
           n++;
         }
       }
@@ -59,11 +61,13 @@ export function buildAsciiGrid(image, cols, rows, opts = {}) {
     ditherName = 'none',
     ditherStrength = 1,
     invertColors = false,
+    gamma = 1,
+    matte = [4,8,15],
   } = opts;
-  const { rgb, lum } = sampleGrid(image, cols, rows);
+  const { rgb, lum } = sampleGrid(image, cols, rows, matte);
   let field = lum.map ? lum.slice() : Float32Array.from(lum);
   for (let i = 0; i < field.length; i++) {
-    field[i] = tone(field[i] / 255, contrast, brightness, invert);
+    field[i] = tone(Math.pow(field[i] / 255, 1 / Math.max(0.1, gamma)), contrast, brightness, invert);
   }
   field = dither(field, cols, rows, ditherName, ditherStrength);
   const pal = PALETTES[palette] ?? PALETTES.abyss;
@@ -140,9 +144,7 @@ export function cellsToCanvas(cells, cols, rows, { cellW = 9, cellH = 11, fontSi
 }
 
 // Text-based SVG: one <text> per row when mono, per-cell tspans in color.
-export function cellsToSVG(cells, cols, rows, { fontSize = 12, background = '#04080f', mono = false } = {}) {
-  const cellW = fontSize * 0.62;
-  const cellH = fontSize * 0.8;
+export function cellsToSVG(cells, cols, rows, { fontSize = 12, background = '#04080f', mono = false, cellW = fontSize * 0.62, cellH = fontSize * 0.8 } = {}) {
   const W = Math.round(cols * cellW);
   const H = Math.round(rows * cellH);
   const parts = [];

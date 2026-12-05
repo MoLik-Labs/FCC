@@ -210,3 +210,26 @@ The visual layer lives in `css/ascii-shell.css`; the WebGPU artwork stays intact
 See [ROADMAP.vi.md](ROADMAP.vi.md) for the Vietnamese code audit, one-click versus
 advanced UX model, staged architecture changes, release gates and test strategy.
 The roadmap distinguishes proposed work from functionality already implemented.
+
+### Image Studio: one click, then fine tune
+
+- Five looks: clean, detailed, terminal, photo and print. Each applies a complete
+  starting point; further edits show `custom / modified`.
+- Basic controls stay visible; Fine tune exposes charset, dithering/strength,
+  contrast, brightness, gamma, inversion and background/alpha matte.
+- Undo/redo (up to 60 steps) groups a slider drag into one step. Reset look keeps
+  the source image and export preferences. History covers settings, not images.
+- PNG/SVG/TXT download; PNG supports 1×/2×/3×. Canvas preview and image exports use
+  explicit 6×12 cell metrics. Fit/100%/150%/200% preview zoom.
+- Settings automatically save locally; recipes import/export versioned JSON.
+  Neither feature stores source images. Clear saved settings removes the saved
+  recipe; future edits start saving again. Storage/clipboard failures report an
+  alternative instead of silently failing.
+- Drop, file picker and paste share local image decoding; PFP uses the same
+  importer. No source media is sent to a server.
+
+`npm test` now covers upload layout, initialization concurrency/retry, alpha
+matte, tiny-source sampling, validated recipe round-trips, bounded undo/redo and
+SVG dimensions/escaping. The ASCII Studio workflow adds standard Chromium with
+system libraries and interaction/export checks. CI browser results must be
+inspected; adding the workflow does not mean those checks have already passed.

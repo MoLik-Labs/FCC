@@ -1,3 +1,4 @@
+import { initializeOnce } from './core/lifecycle.js';
 // ASCII STUDIO — view switching + engine lifecycle + the chrome around the
 // engine: boot sequence, HUD (backend · grid · fps), keyboard shortcuts and
 // pause-on-hidden. Scenes get a live WebGPU (fallback Canvas2D) glyph
@@ -33,18 +34,15 @@ async function ensureEngine(id, canvas, fontSize = 15) {
     if (!section(id).hidden) entry.engine.resize();
     return entry.engine;
   }
-  if (entry.loading) return entry.loading;
-  const engine = new AsciiEngine(canvas, { fontSize });
-  entry.loading = engine.init();
-  await entry.loading;
-  engine.attachPointer();
-  entry.engine = engine;
-  const badge = $('#backend-badge');
-  if (badge) badge.textContent = `renderer: ${engine.backendName}`;
-  window.addEventListener('resize', () => {
-    if (!section(id).hidden) engine.resize();
+  return initializeOnce(entry, async () => {
+    const engine = new AsciiEngine(canvas, { fontSize });
+    await engine.init();
+    engine.attachPointer();
+    window.addEventListener('resize', () => {
+      if (!section(id).hidden) engine.resize();
+    });
+    return engine;
   });
-  return engine;
 }
 
 function startScene(id) {
@@ -63,6 +61,16 @@ function stopScene(id) {
 }
 
 async function activate(id) {
+  try { return await activateView(id); }
+  catch (error) {
+    console.error("View initialization failed", error);
+    const el = $("#studio-notice");
+    el.textContent = "Renderer unavailable. Select this tab to retry, or use the image tools.";
+    el.classList.add("visible");
+  }
+}
+
+async function activateView(id) {
   if (!VIEWS.includes(id)) return;
   if (activeView && activeView !== id) stopScene(activeView);
   userPaused = false;
@@ -84,6 +92,7 @@ async function activate(id) {
     const canvas = section(id).querySelector('canvas');
     await ensureEngine(id, canvas, id === 'abyss' ? 16 : 15);
     if (activeView !== id || document.hidden || userPaused) return;
+    $('#backend-badge').textContent = `renderer: ${entry.engine.backendName}`;
     startScene(id);
     return;
   }
@@ -91,6 +100,7 @@ async function activate(id) {
     const canvas = section(id).querySelector('canvas');
     const engine = await ensureEngine(id, canvas, 15);
     if (activeView !== id || document.hidden || userPaused) return;
+    $('#backend-badge').textContent = `renderer: ${engine.backendName}`;
     if (!entry.mounted) {
       const originalStart = engine.start.bind(engine);
       mountShaderPlay(engine, canvas, section(id).querySelector('.shader-mount'), (cb) => {

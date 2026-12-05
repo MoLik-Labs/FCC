@@ -1,7 +1,9 @@
 import { chromium } from '@playwright/test';
 import bundled from '@sparticuz/chromium';
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({ executablePath: await bundled.executablePath(), args: bundled.args, headless: true });
+import { mkdirSync } from 'node:fs';
+mkdirSync('test-results', { recursive:true });
+const browser = await chromium.launch(process.env.PLAYWRIGHT_STANDARD ? {headless:true} : { executablePath: await bundled.executablePath(), args: bundled.args, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true });
   const errors = [];
@@ -9,12 +11,41 @@ try {
   await page.goto(process.env.STUDIO_URL || 'http://127.0.0.1:8083/');
   await page.waitForSelector('#boot', { state: 'detached' });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: '/tmp/ascii-studio-desktop.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/ascii-studio-desktop.png', fullPage: true });
   for (const view of ['reign', 'halftone', 'image', 'pfp', 'banner', 'shader', 'abyss']) {
     await page.locator(`.tab[data-view="${view}"]`).click();
     await page.waitForTimeout(400);
     assert.equal(await page.locator(`section[data-view="${view}"]`).isVisible(), true);
   }
+  await page.locator('.tab[data-view="image"]').click();
+  await page.locator('#i2a-preset').selectOption('terminal');
+  assert.equal(await page.locator('#i2a-palette').inputValue(), 'matrix');
+  await page.locator('#i2a-undo').click();
+  assert.equal(await page.locator('#i2a-palette').inputValue(), 'abyss');
+  await page.locator('#i2a-redo').click();
+  assert.equal(await page.locator('#i2a-palette').inputValue(), 'matrix');
+  const imageDownload = page.waitForEvent('download');
+  await page.locator('#i2a-download').click();
+  const png = await imageDownload;
+  const stream = await png.createReadStream();
+  const chunks=[]; for await(const chunk of stream) chunks.push(chunk);
+  const bytes = Buffer.concat(chunks);
+  assert.equal(bytes.subarray(1,4).toString(), 'PNG');
+  const nonBlank = await page.evaluate(async base64 => {
+    const img = new Image(); img.src='data:image/png;base64,'+base64; await img.decode();
+    const c=document.createElement('canvas'); c.width=img.width;c.height=img.height;
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,c.width,c.height).data;
+    for(let i=4;i<data.length;i+=4) if(data[i]!==data[0] || data[i+1]!==data[1] || data[i+2]!==data[2]) return true;
+    return false;
+  }, bytes.toString('base64'));
+  assert.equal(nonBlank, true, 'downloaded image must contain artwork');
+  await page.reload();
+  await page.waitForSelector('#boot',{state:'detached'});
+  await page.locator('.tab[data-view="image"]').click();
+  assert.equal(await page.locator('#i2a-palette').inputValue(),'matrix','settings survive reload');
+  await page.locator('.tab[data-view="abyss"]').click();
+  await page.waitForTimeout(500);
   await page.locator('#pause-render').click();
   assert.match(await page.locator('#pause-render').innerText(), /Resume/);
   const download = page.waitForEvent('download');
@@ -23,8 +54,8 @@ try {
   await page.locator('#pause-render').click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: '/tmp/ascii-studio-mobile.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/ascii-studio-mobile.png', fullPage: true });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile horizontal overflow');
   assert.deepEqual(errors, []);
-  console.log('Browser smoke passed: seven views, pause/resume, PNG download, mobile overflow, no uncaught errors.');
+  console.log('Browser smoke passed: seven views, presets/history, nonblank PNG, saved settings, pause/resume, mobile overflow, no uncaught errors.');
 } finally { await browser.close(); }

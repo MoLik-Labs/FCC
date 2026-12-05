@@ -70,6 +70,12 @@ export class AsciiEngine {
     const pxH = cssH * this.dpr;
     this.cellW = Math.max(6, this.fontSize * this.dpr * 0.62);
     this.cellH = Math.max(8, this.fontSize * this.dpr * 0.8);
+    // Enforce the shared GPU cell budget instead of silently blanking large screens.
+    const estimate = Math.ceil(pxW / this.cellW) * Math.ceil(pxH / this.cellH);
+    if (estimate > 65536) {
+      const scale = Math.sqrt(estimate / 65536) * 1.01;
+      this.cellW *= scale; this.cellH *= scale;
+    }
     this.cols = Math.max(1, Math.floor(pxW / this.cellW));
     this.rows = Math.max(1, Math.floor(pxH / this.cellH));
     const n = this.cols * this.rows;

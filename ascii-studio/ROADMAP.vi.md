@@ -206,3 +206,13 @@ Không sửa/merge PR Rust trong phạm vi roadmap ASCII này.
 **Bước code tiếp theo được đề xuất:** M0 lifecycle và test lỗi trước; sau đó làm trọn
 một lát cắt Image Studio (preset → fine tune → export → undo) để có chuẩn trải nghiệm
 thực tế, rồi nhân rộng sang ba tool còn lại.
+
+## Tiến độ triển khai — đợt đầu sau kế hoạch
+
+Đã code và unit-test: initializer chia sẻ toàn bộ registration/retry; grid budget
+trước cấp phát; alpha matte; shared image importer/PFP empty state; Image Studio
+preset + Basic/Advanced + history + settings validation/local save + recipe I/O;
+PNG/SVG/TXT, scale/zoom; brightness/gamma/dither strength. Settings-only history
+không undo ảnh gốc. Chưa có worker, crop/compare, custom ramp, IndexedDB media,
+GPU device-lost recovery hoặc xác nhận visual GPU thực. Có workflow browser riêng
+và test nonblank PNG/persistence nhưng cần xem kết quả chạy CI trước khi nghiệm thu.

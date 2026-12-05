@@ -94,3 +94,18 @@ footer p { font-size:9px; text-align:left; max-width:85ch; line-height:1.8; }
   .hero-copy { top:9%; }
 }
 @media(prefers-reduced-motion:reduce) { .cursor { animation:none; } button { transition:none !important; } }
+/* Progressive disclosure keeps the fast path visible. */
+.fine-tune { border-top:1px dashed var(--line); padding:14px 0 0; }
+.fine-tune summary { cursor:pointer; color:var(--accent); font-size:11px; padding:7px 0; }
+.fine-tune[open] { display:block; }
+.fine-tune>label { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.fine-tune>label.check { flex-direction:row; }
+.export-group { border:1px dashed var(--line); padding:14px; display:grid; gap:12px; }
+.tool-controls button:disabled { opacity:.35; cursor:not-allowed; }
+.tool-controls output { float:right; color:var(--accent); }
+.preview-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--dim); padding:10px 12px; border-bottom:1px dashed var(--line); font:10px var(--mono); }
+.preview-toolbar label { display:flex; align-items:center; gap:8px; }
+.preview-toolbar select { width:auto; padding:5px; }
+.preview-viewport { padding:16px; overflow:auto; max-height:78vh; }
+#i2a-canvas { display:block; height:auto; image-rendering:auto; }
+#i2a-stage { display:block; min-width:0; padding:0; }

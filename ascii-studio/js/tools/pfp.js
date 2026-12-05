@@ -1,3 +1,4 @@
+import { readLocalImage } from '../core/image-import.js';
 // Tool: ASCII PFP — profile-picture studio. Two engines:
 //   photo mode: circle-masked portrait → ASCII (corner-sampled background
 //     removal + head-biased crop, the pfp2ascii pipeline ideas);
@@ -57,6 +58,10 @@ export function mountPfp(panel) {
 
   const $ = (id) => panel.querySelector('#' + id);
   const out = $('pfp-out');
+  const status = document.createElement('p');
+  status.className = 'hint'; status.setAttribute('role','status');
+  panel.querySelector('.tool-controls').append(status);
+  let loadVersion = 0;
   let photo = null;
   let current = null;
 
@@ -166,7 +171,7 @@ export function mountPfp(panel) {
     const cols = +$('pfp-size').value;
     let av;
     if ($('pfp-mode').value === 'photo' && photo) av = photoAvatar(photo, cols);
-    else if ($('pfp-mode').value === 'photo') return;
+    else if ($('pfp-mode').value === 'photo') { out.textContent = '[ OPEN A PORTRAIT TO BEGIN ]'; current = null; status.textContent = 'Choose a portrait image. Processing stays on this device.'; return; }
     else av = glyphAvatar(+$('pfp-seed').value, cols);
     // fill gaps
     const cells = av.cells.map((c) => c ?? { ch: ' ', bright: 0, color: [0, 0, 0] });
@@ -187,16 +192,14 @@ export function mountPfp(panel) {
     current = { cells, cols: av.cols, rows: av.rows, dark };
   }
 
-  const loadPhoto = (file) => {
-    createImageBitmap(file).then((bm) => {
-      const scale = Math.min(1, 480 / Math.max(bm.width, bm.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(bm.width * scale);
-      c.height = Math.round(bm.height * scale);
-      c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-      photo = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-      render();
-    });
+  const loadPhoto = async (file) => {
+    const version = ++loadVersion;
+    status.textContent = 'Reading portrait locally…';
+    try {
+      const decoded = await readLocalImage(file, 480);
+      if (version !== loadVersion) return;
+      photo = decoded; render(); status.textContent = 'Portrait ready.';
+    } catch (error) { if (version === loadVersion) status.textContent = error.message; }
   };
 
   $('pfp-file').addEventListener('change', (e) => e.target.files[0] && loadPhoto(e.target.files[0]));
