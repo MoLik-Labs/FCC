@@ -1,3 +1,4 @@
+import { FrameClock } from './clock.js';
 // AsciiEngine — a shared grid renderer. Scenes and tools write per-cell
 // {char, color, glow} into a grid; a backend (WebGPU first, Canvas2D
 // fallback) draws it. Cell layout, DPR handling, pointer tracking and the
@@ -30,6 +31,7 @@ export class AsciiEngine {
     this.backendName = 'none';
     this._raf = 0;
     this._last = 0;
+    this.clock = new FrameClock();
     this.grid = { char: null, color: null, glow: null };
   }
 
@@ -92,12 +94,10 @@ export class AsciiEngine {
   // Loop: callback(grid, timeSeconds, dt) fills the arrays.
   start(callback) {
     let running = true;
-    this._last = 0;
+    this.clock.resume();
     const tick = (ms) => {
       if (!running) return;
-      const t = ms / 1000;
-      const dt = Math.min(0.05, this._last ? t - this._last : 0.016);
-      this._last = t;
+      const { time: t, dt } = this.clock.tick(ms);
       if (dt > 0) this.fps = this.fps ? this.fps * 0.92 + (1 / dt) * 0.08 : 1 / dt;
       this.frame++;
       const g = this.grid;
@@ -129,7 +129,7 @@ export class AsciiEngine {
       const c = toCell(e);
       Object.assign(this.pointer, c, {
         down: true,
-        downT: performance.now() / 1000,
+        downT: this.clock.time,
         ox: c.x,
         oy: c.y,
       });

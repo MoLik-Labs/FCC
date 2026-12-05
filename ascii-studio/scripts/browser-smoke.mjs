@@ -17,6 +17,14 @@ try {
     await page.waitForTimeout(400);
     assert.equal(await page.locator(`section[data-view="${view}"]`).isVisible(), true);
   }
+  await page.locator('.tab[data-view="banner"]').click();
+  await page.locator('#bn-text').fill('HELLO\nWORLD');
+  assert.equal((await page.locator('#bn-out').innerText()).split('\n').length,11);
+  await page.locator('#bn-align').selectOption('center');
+  await page.locator('#bn-format').selectOption('svg');
+  const bannerDownload = page.waitForEvent('download');
+  await page.locator('#bn-download').click();
+  assert.equal((await bannerDownload).suggestedFilename(),'banner.svg');
   await page.locator('.tab[data-view="image"]').click();
   await page.locator('#i2a-preset').selectOption('terminal');
   assert.equal(await page.locator('#i2a-palette').inputValue(), 'matrix');
@@ -47,6 +55,8 @@ try {
   await page.locator('.tab[data-view="abyss"]').click();
   await page.waitForTimeout(500);
   await page.locator('#pause-render').click();
+  assert.match(await page.locator('#pause-render').innerText(), /Resume/);
+  await page.locator('#render-quality').selectOption('20');
   assert.match(await page.locator('#pause-render').innerText(), /Resume/);
   const download = page.waitForEvent('download');
   await page.locator('#export-frame').click();

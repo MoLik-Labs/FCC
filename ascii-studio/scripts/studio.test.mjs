@@ -43,3 +43,25 @@ test('SVG accepts export cell metrics and escapes glyph markup',()=>{
   const svg=cellsToSVG([{ch:'<',color:[255,255,255]}],1,1,{fontSize:10,cellW:6,cellH:12});
   assert.match(svg,/width="6" height="12"/);assert.match(svg,/&lt;/);
 });
+
+import { buildBanner } from '../js/tools/banner-model.js';
+import { FrameClock } from '../js/core/clock.js';
+test('banner alignment, spacing and line breaks share a rectangular export grid',()=>{
+  const b=buildBanner('AB\nA',{align:'right',spacing:2,lineGap:3});
+  assert.equal(b.cols,12); assert.equal(b.rows,13); assert.equal(b.cells.length,156);
+  assert.ok(b.lines.every(l=>l.length===12));
+  assert.ok(b.lines[8].startsWith(' '.repeat(7)));
+  assert.equal(b.text.split('\n').length,13);
+});
+test('banner warns on unsupported text, caps workload and keeps markup as text',()=>{
+  const b=buildBanner('A😀\n'+'B'.repeat(40)+'\nC\nD\nE');
+  assert.deepEqual(b.unknown,['😀']); assert.equal(b.truncated,true);
+  assert.equal(b.cols,191); assert.equal(b.rows,23);
+  assert.equal(buildBanner('').cells.length,5);
+});
+test('scene clock excludes paused time and clamps stalls',()=>{
+  const c=new FrameClock(); c.tick(1000);c.tick(1016);
+  assert.equal(c.time,.016);c.resume();c.tick(100000);
+  assert.equal(c.time,.016); c.tick(100016);assert.equal(c.time,.032);
+  c.tick(200000);assert.equal(c.time,.082);
+});

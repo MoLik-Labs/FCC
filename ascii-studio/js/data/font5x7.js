@@ -77,3 +77,7 @@ export function textBitmap(text) {
   }
   return out;
 }
+
+export function supportsGlyph(ch) {
+  return Object.prototype.hasOwnProperty.call(G, ch.toUpperCase());
+}

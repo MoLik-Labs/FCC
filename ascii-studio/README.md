@@ -233,3 +233,22 @@ matte, tiny-source sampling, validated recipe round-trips, bounded undo/redo and
 SVG dimensions/escaping. The ASCII Studio workflow adds standard Chromium with
 system libraries and interaction/export checks. CI browser results must be
 inspected; adding the workflow does not mean those checks have already passed.
+
+### Banner Studio and frozen scene time
+
+Banner Studio now has three quick starts, four-line text (32 characters per
+line), five styles, left/center/right alignment, character spacing and line gap.
+Unsupported glyphs are reported rather than silently replaced. Copy plain text
+or Markdown; download PNG/SVG/TXT from the same rectangular character grid.
+The built-in font is still a compact bitmap font, not a full FIGfont library.
+
+Scene timing uses an accumulated animation clock: pause or a hidden tab no longer
+advances scene time, and pointer pulses use that same clock. The workspace density
+control offers low/balanced/high settings while enforcing the cell budget; it is
+not an automatic quality benchmark. Density can be changed while paused.
+
+The first ASCII Studio quality workflow run for `cc53a7b1` passed on GitHub,
+including Chromium interaction and nonblank PNG checks. This does not establish
+that hardware WebGPU rendered successfully: the browser may have used Canvas2D.
+Screenshot artifact retrieval from Arena was blocked, so visual inspection of
+those artifacts is still pending.

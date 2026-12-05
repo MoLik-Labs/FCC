@@ -109,3 +109,9 @@ footer p { font-size:9px; text-align:left; max-width:85ch; line-height:1.8; }
 .preview-viewport { padding:16px; overflow:auto; max-height:78vh; }
 #i2a-canvas { display:block; height:auto; image-rendering:auto; }
 #i2a-stage { display:block; min-width:0; padding:0; }
+#bn-stage { display:block; padding:0; min-width:0; }
+#bn-out { font:12px/14px var(--mono); white-space:pre; margin:0; }
+.tool-controls textarea { width:100%; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:12px; resize:vertical; line-height:1.6; }
+.quality-label { display:flex; align-items:center; gap:5px; color:var(--dim); font-size:9px; letter-spacing:0; }
+.quality-label select { padding:5px; width:auto; font-size:10px; color:var(--accent); background:var(--bg); border:1px solid var(--line); }
+@media(max-width:600px) { .workspace-bar { flex-wrap:wrap; } .workspace-bar>.render-actions { margin-left:auto; } }

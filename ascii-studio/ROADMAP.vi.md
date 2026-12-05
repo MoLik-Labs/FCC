@@ -216,3 +216,9 @@ PNG/SVG/TXT, scale/zoom; brightness/gamma/dither strength. Settings-only history
 không undo ảnh gốc. Chưa có worker, crop/compare, custom ramp, IndexedDB media,
 GPU device-lost recovery hoặc xác nhận visual GPU thực. Có workflow browser riêng
 và test nonblank PNG/persistence nhưng cần xem kết quả chạy CI trước khi nghiệm thu.
+
+Đợt kế tiếp: Banner Studio multiline/alignment/spacing, ba quick starts,
+copy Markdown và export ảnh; animation clock dừng thật khi pause; density
+low/balanced/high và test clock/banner. CI `ASCII Studio quality` tại commit
+`cc53a7b1` đã success (run 47534941752). Chưa xác nhận hardware WebGPU hoặc xem
+screenshot artifact do endpoint tải artifact bị chặn từ sandbox.

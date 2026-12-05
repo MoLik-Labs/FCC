@@ -35,7 +35,7 @@ async function ensureEngine(id, canvas, fontSize = 15) {
     return entry.engine;
   }
   return initializeOnce(entry, async () => {
-    const engine = new AsciiEngine(canvas, { fontSize });
+    const engine = new AsciiEngine(canvas, { fontSize: +$('#render-quality').value || fontSize });
     await engine.init();
     engine.attachPointer();
     window.addEventListener('resize', () => {
@@ -78,6 +78,8 @@ async function activateView(id) {
   $('#workspace-title').textContent = `0${VIEWS.indexOf(id) + 1} / ${names[VIEWS.indexOf(id)]}`;
   $('.render-actions').hidden = !(SCENES[id] || id === 'shader');
   $('#pause-render').textContent = 'Ⅱ Pause';
+  const existingEngine = state.get(id)?.engine;
+  if (existingEngine) { existingEngine.fontSize = +$('#render-quality').value; }
   $$('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === id)));
   for (const v of VIEWS) {
     section(v).hidden = v !== id;
@@ -104,6 +106,7 @@ async function activateView(id) {
     if (!entry.mounted) {
       const originalStart = engine.start.bind(engine);
       mountShaderPlay(engine, canvas, section(id).querySelector('.shader-mount'), (cb) => {
+        entry.draw = cb;
         const resume = () => {
           entry.stop = originalStart((g, t) => cb(g, t));
         };
@@ -180,6 +183,19 @@ async function boot() {
     activate(button.dataset.go);
     $('.workspace-bar').scrollIntoView({ behavior: REDUCED_MOTION ? 'instant' : 'smooth', block: 'start' });
   }));
+  $('#render-quality').addEventListener('change', () => {
+    const engine = state.get(activeView)?.engine;
+    if (!engine) return;
+    engine.fontSize = +$('#render-quality').value;
+    engine.resize();
+    if (userPaused) {
+      // Render one frame at the frozen clock without restarting the loop.
+      if (SCENES[activeView]) SCENES[activeView](engine, engine.grid, engine.clock.time);
+      else state.get(activeView)?.draw?.(engine.grid, engine.clock.time);
+      engine.backend.render(engine.grid, engine.cols, engine.rows, engine.cellW, engine.cellH);
+    }
+    notice('Density updated. Cell budget remains capped.');
+  });
   $('#pause-render').addEventListener('click', () => {
     const entry = state.get(activeView);
     if (!entry?.engine) return;

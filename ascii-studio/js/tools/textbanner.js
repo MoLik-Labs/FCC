@@ -1,80 +1,54 @@
-// Tool: TEXT → BANNER — FIGlet-style banners from the embedded 5x5 pixel
-// font (same layout idea as figlet/TAAG; the ascii-skills FIGfont skill
-// covers the full FIGfont spec, this ships a compact built-in).
-
-import { textBitmap } from '../data/font5x7.js';
-import { downloadText } from '../core/util.js';
-
-const STYLES = {
-  solid: { on: '█', off: ' ' },
-  shade: { on: '▓', off: '░' },
-  outline: { on: '#', off: ' ' },
-  retro: { on: '▛', off: ' ', alt: '▜' },
-  dots: { on: '●', off: '·' },
-};
+import { BANNER_STYLES, buildBanner } from './banner-model.js';
+import { cellsToCanvas, cellsToSVG } from './common.js';
+import { downloadText, downloadBlob } from '../core/util.js';
 
 export function mountBanner(panel) {
-  panel.innerHTML = `
-    <div class="tool-grid">
-      <div class="tool-controls">
-        <label>Text
-          <input id="bn-text" type="text" value="MOLIK" maxlength="18">
-        </label>
-        <label>Style
-          <select id="bn-style">${Object.keys(STYLES).map((s) => `<option ${s === 'solid' ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        </label>
-        <label class="check"><input type="checkbox" id="bn-grad" checked> gradient tint (HTML)</label>
-        <div class="btn-row">
-          <button id="bn-copy" type="button">copy</button>
-          <button id="bn-dl" type="button">.txt</button>
-        </div>
-        <p class="hint">A-Z 0-9 and common punctuation. Multi-line: use multiple inputs later — this one is one line per banner.</p>
-      </div>
-      <div class="tool-stage">
-        <pre id="bn-out" class="ascii-out"></pre>
-      </div>
-    </div>`;
-
-  const $ = (id) => panel.querySelector('#' + id);
-  const out = $('bn-out');
-
-  function render() {
-    const bitmap = textBitmap($('bn-text').value);
-    const style = STYLES[$('bn-style').value];
-    const lines = bitmap.map((row) =>
-      row
-        .map((v, x) => {
-          if (v) return style.alt ? (x % 2 ? style.alt : style.on) : style.on;
-          return style.off;
-        })
-        .join('')
-        .trimEnd(),
-    );
-    const text = lines.join('\n');
-    if ($('bn-grad').checked) {
-      const rgb = (i) => {
-        const t = i / lines.length;
-        return `rgb(${Math.round(120 + 60 * t)},${Math.round(190 + 40 * t)},255)`;
-      };
-      out.innerHTML = lines
-        .map((l, i) => `<span style="color:${rgb(i)}">${esc(l) || ' '}</span>`)
-        .join('\n');
-    } else {
-      out.textContent = text;
-    }
-    current = text;
+  panel.innerHTML=`<div class="tool-grid"><div class="tool-controls">
+    <p class="eyebrow">03 / WORDS → CHARACTERS</p>
+    <label>Quick start<select id="bn-preset"><option value="hello">Hello world</option><option value="readme">README header</option><option value="terminal">Terminal sign</option></select></label>
+    <label>Text · up to 4 lines × 32 characters<textarea id="bn-text" rows="4" maxlength="512" spellcheck="false">HELLO\nWORLD</textarea></label>
+    <label>Style<select id="bn-style">${Object.keys(BANNER_STYLES).map(s=>`<option>${s}</option>`).join('')}</select></label>
+    <label>Alignment<select id="bn-align"><option>left</option><option>center</option><option>right</option></select></label>
+    <details class="fine-tune"><summary>[ + FINE TUNE ]</summary>
+      <label>Character spacing<select id="bn-spacing">${[0,1,2,3,4].map(n=>`<option ${n===1?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>Line gap<select id="bn-gap">${[0,1,2,3,4].map(n=>`<option ${n===1?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label class="check"><input id="bn-grad" type="checkbox" checked>Gradient color</label>
+    </details>
+    <label>Download as<select id="bn-format"><option>png</option><option>svg</option><option>txt</option></select></label>
+    <button id="bn-download" class="primary-action">[ ↓ DOWNLOAD PNG ]</button>
+    <div class="btn-row"><button id="bn-copy">Copy text</button><button id="bn-markdown">Copy Markdown</button></div>
+    <p class="hint">A–Z, 0–9 and basic punctuation. Unsupported characters are marked with ? and reported below. Plain text has no color.</p>
+    <p id="bn-status" class="hint" role="status" aria-live="polite"></p>
+  </div><div class="tool-stage" id="bn-stage"><div class="preview-toolbar"><span id="bn-info"></span><span>preserves whitespace</span></div><div class="preview-viewport"><pre id="bn-out" class="ascii-out"></pre></div></div></div>`;
+  const $=id=>panel.querySelector('#bn-'+id);
+  let current;
+  const status=text=>{$('status').textContent=text;};
+  const escape=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  function render(){
+    current=buildBanner($('text').value,{style:$('style').value,align:$('align').value,spacing:+$('spacing').value,lineGap:+$('gap').value,gradient:$('grad').checked});
+    $('out').innerHTML=current.lines.map((line,y)=>`<span style="color:rgb(${current.cells[y*current.cols].color.join(',')})">${escape(line)}</span>`).join('\n');
+    $('info').textContent=`${current.cols} × ${current.rows} cells`;
+    $('download').textContent=`[ ↓ DOWNLOAD ${$('format').value.toUpperCase()} ]`;
+    status([current.truncated?'Output limited to 4 lines × 32 characters.':'',current.unknown.length?'Unsupported (rendered as ?): '+current.unknown.join(' '):''].filter(Boolean).join(' '));
   }
-  let current = '';
-
-  function esc(s) {
-    return s.replace(/[<>&]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[ch]));
-  }
-
-  $('bn-text').addEventListener('input', render);
-  $('bn-style').addEventListener('change', render);
-  $('bn-grad').addEventListener('change', render);
-  $('bn-copy').addEventListener('click', () => navigator.clipboard.writeText(current));
-  $('bn-dl').addEventListener('click', () => downloadText(current, 'banner.txt'));
-
+  for(const id of ['text','style','align','spacing','gap','grad','format']) $(id).addEventListener('input',render);
+  $('preset').addEventListener('change',()=>{
+    $('text').value={hello:'HELLO\nWORLD',readme:'MY PROJECT',terminal:'SYSTEM\nONLINE'}[$('preset').value];
+    $('align').value=$('preset').value==='hello'?'left':'center';render();
+  });
+  const copy=async markdown=>{
+    render();
+    try{await navigator.clipboard.writeText(markdown?'```text\n'+current.text+'\n```':current.text);status(markdown?'Markdown copied.':'Text copied.');}
+    catch{status('Clipboard blocked. Select TXT and download instead.');}
+  };
+  $('copy').addEventListener('click',()=>copy(false));
+  $('markdown').addEventListener('click',()=>copy(true));
+  $('download').addEventListener('click',()=>{
+    render();const {cells,cols,rows,text}=current;
+    const opts={fontSize:12,cellW:8,cellH:14,background:'#05090d'};
+    if($('format').value==='txt') downloadText(text,'banner.txt');
+    if($('format').value==='svg') downloadText(cellsToSVG(cells,cols,rows,opts),'banner.svg','image/svg+xml');
+    if($('format').value==='png') cellsToCanvas(cells,cols,rows,opts).toBlob(b=>{if(b){downloadBlob(b,'banner.png');status('PNG download requested.');}else status('PNG encoding failed. Try SVG.');});
+  });
   render();
 }
