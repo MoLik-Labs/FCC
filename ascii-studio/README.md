@@ -89,7 +89,7 @@ fillText batched into 5-bit-quantized color buckets (same visual contract:
 glow sprites + colored glyphs + dark field).
 
 The shader is validated offline with
-[**wgsl_reflect**](https://github.com/babichjacob/wgsl_reflect) —
+[**wgsl_reflect**](https://www.npmjs.com/package/wgsl_reflect) —
 `npm i --no-save wgsl_reflect && npm run check` parses the program and pins
 `Uni.view` to byte 32 (the struct's alignment boundary the JS writer must
 match). Tool worth remembering: wgsl_reflect parses/reflects WGSL without a
@@ -159,3 +159,36 @@ Curated index of ASCII generation projects worth reusing later (all verified liv
 - WebGPU path: instanced glyph quads + additive glow — no post-processing bloom pass yet (glow is sprite-based).
 - Windows file-system isolation claims elsewhere in this repo do not apply here; the site is pure static content.
 - Ideas queued: video/webcam source mode, braille 2×4 sub-cell renderer, FIGfont file loader, feedback-buffer trails.
+
+### Studio workspace
+
+The editorial entrance leads into a named canvas workspace, followed by four
+creation cards. Pause/resume freezes the active scene, including across tab
+visibility changes. Save frame exports the retained glyph grid through the 2D
+renderer rather than reading a transient WebGPU presentation buffer; the PNG
+contains the artwork, not the surrounding interface. Rapid navigation guards
+against starting a scene whose asynchronous renderer initialized after leaving.
+
+### Verification and development
+
+```sh
+npm ci
+npm test          # actual GPU upload byte layout / float payload / resource reuse
+npm run check     # WGSL syntax + entry points + uniform alignment (not GPU compilation)
+npm start         # bind to 0.0.0.0:8080
+# With Chromium's system libraries installed, in a second terminal:
+STUDIO_URL=http://127.0.0.1:8080 npm run test:browser
+```
+
+The browser smoke script covers all seven views, pause/resume, PNG download and
+mobile overflow. It writes desktop/mobile screenshots to `/tmp`. It has **not
+passed in the Arena sandbox**: the bundled Chromium currently cannot launch
+because the environment lacks `libnspr4.so`. Unit and WGSL parser checks pass;
+these do not substitute for visually validating a real WebGPU device.
+
+Renderer hardening: matrix upload uses an explicit byte-32 typed-array view;
+float glow payloads are decoded using WGSL `bitcast`, glyph UVs follow the atlas's
+top-down rows, and pipeline creation is awaited before claiming the canvas.
+Frame buffers and bind groups are reused. Image imports reject files over 20 MB,
+report decoding errors, close image bitmaps, ignore stale decodes and bound output
+height to 300 rows. Clipboard failures offer the text-download alternative.

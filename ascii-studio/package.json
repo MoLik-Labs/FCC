@@ -4,8 +4,14 @@
   "type": "module",
   "description": "ASCII art studio: WebGPU glyph engine scenes + converter tools",
   "scripts": {
-    "start": "python3 -m http.server 8080",
-    "check": "node scripts/check-wgsl.mjs"
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "check": "node scripts/check-wgsl.mjs",
+    "test": "node --test scripts/renderer.test.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
   },
-  "devDependencies-note": "wgsl_reflect is an optional offline checker: npm i --no-save wgsl_reflect"
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@sparticuz/chromium": "^138.0.2",
+    "wgsl_reflect": "^1.6.0"
+  }
 }

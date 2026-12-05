@@ -3,6 +3,7 @@
 // pause-on-hidden. Scenes get a live WebGPU (fallback Canvas2D) glyph
 // engine; tools are DOM-driven except the shader playground.
 
+import { Canvas2DBackend } from './core/canvas2d.js';
 import { AsciiEngine, REDUCED_MOTION } from './core/engine.js';
 import { abyssFrame } from './scenes/abyss.js';
 import { reignFrame } from './scenes/reign.js';
@@ -17,6 +18,7 @@ const SCENES = { abyss: abyssFrame, reign: reignFrame, halftone: halftoneFrame }
 
 const state = new Map(); // view -> {engine?, stop?, mounted?, resume?}
 let activeView = null;
+let userPaused = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -31,8 +33,10 @@ async function ensureEngine(id, canvas, fontSize = 15) {
     if (!section(id).hidden) entry.engine.resize();
     return entry.engine;
   }
+  if (entry.loading) return entry.loading;
   const engine = new AsciiEngine(canvas, { fontSize });
-  await engine.init();
+  entry.loading = engine.init();
+  await entry.loading;
   engine.attachPointer();
   entry.engine = engine;
   const badge = $('#backend-badge');
@@ -59,6 +63,14 @@ function stopScene(id) {
 }
 
 async function activate(id) {
+  if (!VIEWS.includes(id)) return;
+  if (activeView && activeView !== id) stopScene(activeView);
+  userPaused = false;
+  const names = ['THE ABYSS', 'TO REIGN', 'HALFTONE STUDIES', 'IMAGE TO ASCII', 'PROFILE STUDIO', 'TEXT BANNERS', 'SHADER LAB'];
+  $('#workspace-title').textContent = `0${VIEWS.indexOf(id) + 1} / ${names[VIEWS.indexOf(id)]}`;
+  $('.render-actions').hidden = !(SCENES[id] || id === 'shader');
+  $('#pause-render').textContent = 'Ⅱ Pause';
+  $$('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === id)));
   for (const v of VIEWS) {
     section(v).hidden = v !== id;
   }
@@ -71,12 +83,14 @@ async function activate(id) {
   if (SCENES[id]) {
     const canvas = section(id).querySelector('canvas');
     await ensureEngine(id, canvas, id === 'abyss' ? 16 : 15);
+    if (activeView !== id || document.hidden || userPaused) return;
     startScene(id);
     return;
   }
   if (id === 'shader') {
     const canvas = section(id).querySelector('canvas');
     const engine = await ensureEngine(id, canvas, 15);
+    if (activeView !== id || document.hidden || userPaused) return;
     if (!entry.mounted) {
       const originalStart = engine.start.bind(engine);
       mountShaderPlay(engine, canvas, section(id).querySelector('.shader-mount'), (cb) => {
@@ -145,6 +159,47 @@ function runHud() {
 // ── wiring ───────────────────────────────────────────────────
 async function boot() {
   const finishBoot = runBoot();
+  const notice = (text) => {
+    const el = $('#studio-notice');
+    el.textContent = text;
+    el.classList.add('visible');
+    clearTimeout(notice.timer);
+    notice.timer = setTimeout(() => el.classList.remove('visible'), 3000);
+  };
+  $$('[data-go]').forEach(button => button.addEventListener('click', () => {
+    activate(button.dataset.go);
+    $('.workspace-bar').scrollIntoView({ behavior: REDUCED_MOTION ? 'instant' : 'smooth', block: 'start' });
+  }));
+  $('#pause-render').addEventListener('click', () => {
+    const entry = state.get(activeView);
+    if (!entry?.engine) return;
+    userPaused = !userPaused;
+    if (userPaused) stopScene(activeView);
+    else if (entry.resume) entry.resume();
+    else startScene(activeView);
+    $('#pause-render').textContent = userPaused ? '▷ Resume' : 'Ⅱ Pause';
+    notice(userPaused ? 'Canvas paused. Take a closer look.' : 'Back in motion.');
+  });
+  $('#export-frame').addEventListener('click', () => {
+    const canvas = section(activeView).querySelector('canvas');
+    if (!canvas) return;
+    // Re-render the retained cell grid: GPU presentation buffers are transient.
+    const snapshot = document.createElement('canvas');
+    snapshot.width = canvas.width; snapshot.height = canvas.height;
+    const engine = state.get(activeView)?.engine;
+    if (!engine) return;
+    const renderer = new Canvas2DBackend(snapshot, engine.atlas);
+    renderer.resize(engine.cols, engine.rows, engine.cellW, engine.cellH, engine.dpr);
+    renderer.render(engine.grid, engine.cols, engine.rows, engine.cellW, engine.cellH);
+    snapshot.toBlob(blob => {
+      if (!blob) return notice('Could not save this frame. Please try again.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `ascii-studio-${activeView}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notice('Frame saved. A little piece of the studio, yours.');
+    });
+  });
   $$('.tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (activeView && activeView !== btn.dataset.view) stopScene(activeView);
@@ -172,7 +227,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (activeView) stopScene(activeView);
-    } else if (activeView) {
+    } else if (activeView && !userPaused) {
       activate(activeView);
     }
   });
@@ -182,4 +237,10 @@ async function boot() {
   runHud();
 }
 
-boot();
+boot().catch(error => {
+  console.error('Studio initialization failed', error);
+  $('#boot')?.remove();
+  const el = $('#studio-notice');
+  el.textContent = 'Renderer unavailable. Try the image or banner tools above.';
+  el.classList.add('visible');
+});

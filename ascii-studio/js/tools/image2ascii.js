@@ -58,7 +58,7 @@ export function mountImage2Ascii(panel) {
   function render() {
     if (!image) return;
     const cols = +$('i2a-cols').value;
-    const rows = Math.round((image.height / image.width) * cols * 0.5);
+    const rows = Math.max(1, Math.min(300, Math.round((image.height / image.width) * cols * 0.5)));
     const cells = buildAsciiGrid(image, cols, rows, {
       charset: CHARSETS[$('i2a-charset').value] ?? CHARSETS.standard,
       ditherName: $('i2a-dither').value,
@@ -94,23 +94,42 @@ export function mountImage2Ascii(panel) {
     return ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
   }
 
-  const loadFile = (file) => {
-    const bitmap = createImageBitmap(file);
-    bitmap.then((bm) => {
-      const c = document.createElement('canvas');
-      const scale = Math.min(1, 640 / Math.max(bm.width, bm.height));
-      c.width = Math.max(1, Math.round(bm.width * scale));
-      c.height = Math.max(1, Math.round(bm.height * scale));
-      c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-      image = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-      render();
-    });
+  let loadVersion = 0;
+  const status = document.createElement('p');
+  status.className = 'hint'; status.setAttribute('role', 'status');
+  panel.querySelector('.tool-controls').append(status);
+  const loadFile = async (file) => {
+    const version = ++loadVersion;
+    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) {
+      status.textContent = 'Choose an image smaller than 20 MB.';
+      return;
+    }
+    status.textContent = 'Reading image locally…';
+    try {
+      const bm = await createImageBitmap(file);
+      try {
+        if (version !== loadVersion) return;
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, 640 / Math.max(bm.width, bm.height));
+        c.width = Math.max(1, Math.round(bm.width * scale));
+        c.height = Math.max(1, Math.round(bm.height * scale));
+        const ctx = c.getContext('2d');
+        ctx.drawImage(bm, 0, 0, c.width, c.height);
+        image = ctx.getImageData(0, 0, c.width, c.height);
+        render();
+        status.textContent = 'Ready. Adjust the controls or export your artwork.';
+      } finally { bm.close(); }
+    } catch {
+      if (version === loadVersion) status.textContent = 'Could not read this image. Try a PNG, JPEG or WebP.';
+    }
   };
 
   $('i2a-file').addEventListener('change', (e) => e.target.files[0] && loadFile(e.target.files[0]));
   $('i2a-demo').addEventListener('click', () => {
+    ++loadVersion;
     image = demoImage();
     render();
+    status.textContent = 'Demo ready. Try your own image whenever you like.';
   });
   panel.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -124,7 +143,11 @@ export function mountImage2Ascii(panel) {
       render();
     });
   }
-  $('i2a-copy').addEventListener('click', () => current && navigator.clipboard.writeText(out.textContent));
+  $('i2a-copy').addEventListener('click', async () => {
+    if (!current) return;
+    try { await navigator.clipboard.writeText(out.textContent); status.textContent = 'ASCII copied to clipboard.'; }
+    catch { status.textContent = 'Clipboard blocked. Use the .txt download instead.'; }
+  });
   $('i2a-txt').addEventListener('click', () => current && downloadText(out.textContent, 'ascii.txt'));
   $('i2a-svg').addEventListener('click', () => {
     if (!current) return;

@@ -35,6 +35,11 @@
   </header>
 
   <main>
+    <div class="studio-intro">
+      <div><p class="eyebrow">THE CHARACTER LAB / VOL. 001</p><h2>A little less pixel.<br>A lot more <em>character.</em></h2><p class="intro-desc">An interactive playground for images made of text.<br>Explore a world, or turn something of your own into art.</p></div>
+      <div class="intro-actions"><button class="primary-action" data-go="image">Create your ASCII ↗</button><span>No sign-up. No uploads to a server.<br>Just you, your browser, and a few thousand glyphs.</span></div>
+    </div>
+    <div class="workspace-bar"><div><span class="live-dot"></span><span id="workspace-title">01 / THE ABYSS</span><span class="workspace-tag">INTERACTIVE CANVAS</span></div><div class="render-actions"><button id="pause-render" type="button">Ⅱ Pause</button><button id="export-frame" type="button">↓ Save frame</button></div></div>
     <!-- ══ scene: ABYSS (hero, reference 1) ══ -->
     <section data-view="abyss" hidden>
       <div class="stage-wrap hero-wrap">
@@ -94,6 +99,14 @@
     </section>
   </main>
 
+  <aside class="explore-strip" aria-label="Create something of your own">
+    <div class="strip-intro"><span class="eyebrow">MAKE IT YOURS</span><h3>From looking to making.</h3><p>Four tools. Endless characters.</p></div>
+    <button data-go="image"><span class="card-icon">▧</span><strong>Image to ASCII <b>↗</b></strong><small>Give your images a new language.</small><span class="card-meta">01 / TXT · SVG · PNG</span></button>
+    <button data-go="pfp"><span class="card-icon">◉</span><strong>A different identity <b>↗</b></strong><small>A profile picture, unmistakably you.</small><span class="card-meta">02 / PROFILE STUDIO</span></button>
+    <button data-go="banner"><span class="card-icon">Aa</span><strong>Say it in characters <b>↗</b></strong><small>Big words. Tiny building blocks.</small><span class="card-meta">03 / TEXT BANNERS</span></button>
+    <button data-go="shader"><span class="card-icon">✳</span><strong>Play with the field <b>↗</b></strong><small>Tune the math. Find your rhythm.</small><span class="card-meta">04 / LIVE SHADERS</span></button>
+  </aside>
+  <div id="studio-notice" role="status" aria-live="polite"></div>
   <div id="hud" aria-hidden="true"></div>
 
   <footer>

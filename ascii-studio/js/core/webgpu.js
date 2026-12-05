@@ -35,10 +35,14 @@ fn record(i: u32) -> vec3<u32> {
   return vec3<u32>(cells[base], cells[base + 1u], cells[base + 2u]);
 }
 
+fn project(origin: vec2f, size: vec2f, q: vec2f) -> vec4f {
+  return uni.view * vec4f(origin + size * q, 0.0, 1.0);
+}
+
 @vertex
 fn vsGlow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
   let rec = record(ii);
-  let g = f32(rec.z);
+  let g = clamp(bitcast<f32>(rec.z), 0.0, 1.0);
   let cellWH = vec2f(uni.cellW, uni.cellH);
   let grow = 1.0 + g * 5.5;
   let size = cellWH * vec2f(grow);
@@ -60,7 +64,7 @@ fn vsGlyph(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> 
     vec2f(0.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0));
   let q = quad[vi % 6u];
   let ac = vec2f(f32(rec.x % u32(uni.atlasCols)), f32(rec.x / u32(uni.atlasCols)));
-  let uv = (ac + vec2f(q.x, 1.0 - q.y)) / vec2f(uni.atlasCols, uni.atlasRows);
+  let uv = (ac + q) / vec2f(uni.atlasCols, uni.atlasRows);
   return VOut(project(origin, cellWH, q), uv, unpack4x8unorm(rec.y), 0.0);
 }
 
@@ -117,6 +121,8 @@ export class WebGPUBackend {
     this.canvas = canvas;
     this.atlas = atlas;
     this.view = new Float32Array(16);
+    this.packed = new Uint32Array(MAX_CELLS * CELL_WORDS);
+    this.uniformData = new ArrayBuffer(96);
   }
 
   async init() {
@@ -167,13 +173,13 @@ export class WebGPUBackend {
       ],
     });
     const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.bindLayout] });
-    this.glowPipe = this.device.createRenderPipeline({
+    this.glowPipe = await this.device.createRenderPipelineAsync({
       layout,
       vertex: { module: this.module, entryPoint: 'vsGlow' },
       fragment: { module: this.module, entryPoint: 'fsGlow', targets: [{ format: this.format, blend: ADD_BLEND }] },
       primitive: { topology: 'triangle-list' },
     });
-    this.glyphPipe = this.device.createRenderPipeline({
+    this.glyphPipe = await this.device.createRenderPipelineAsync({
       layout,
       vertex: { module: this.module, entryPoint: 'vsGlyph' },
       fragment: { module: this.module, entryPoint: 'fsGlyph', targets: [{ format: this.format, blend: ADD_BLEND }] },
@@ -204,7 +210,7 @@ export class WebGPUBackend {
     const n = cols * rows;
     if (n > MAX_CELLS) return;
     const { char, color, glow } = grid;
-    const packed = new Uint32Array(n * CELL_WORDS);
+    const packed = this.packed;
     for (let i = 0, j = 0; i < n; i++, j += CELL_WORDS) {
       packed[j] = char[i];
       packed[j + 1] = color[i];
@@ -215,7 +221,7 @@ export class WebGPUBackend {
     }
     device.queue.writeBuffer(this.buffers.cells, 0, packed.buffer, 0, n * CELL_WORDS * 4);
 
-    const uni = new ArrayBuffer(96);
+    const uni = this.uniformData;
     new Uint32Array(uni, 0, 2).set([cols, rows]);
     const f = new Float32Array(uni, 8, 22);
     f[0] = cellW;
@@ -223,10 +229,10 @@ export class WebGPUBackend {
     f[2] = this.atlas.cols;
     f[3] = this.atlas.rows;
     // WGSL struct: the mat4x4 lands at byte 32 (roundUp(16, 24)).
-    f.set(this.view, 8);
+    new Float32Array(uni, 32, 16).set(this.view);
     device.queue.writeBuffer(this.buffers.uni, 0, uni);
 
-    const bind = device.createBindGroup({
+    const bind = this.bindGroup ??= device.createBindGroup({
       layout: this.bindLayout,
       entries: [
         { binding: 0, resource: { buffer: this.buffers.uni } },

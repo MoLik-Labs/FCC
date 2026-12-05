@@ -85,7 +85,10 @@ export class AsciiEngine {
 
   // Loop: callback(grid, timeSeconds, dt) fills the arrays.
   start(callback) {
+    let running = true;
+    this._last = 0;
     const tick = (ms) => {
+      if (!running) return;
       const t = ms / 1000;
       const dt = Math.min(0.05, this._last ? t - this._last : 0.016);
       this._last = t;
@@ -100,7 +103,7 @@ export class AsciiEngine {
       this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(this._raf);
+    return () => { running = false; cancelAnimationFrame(this._raf); };
   }
 
   attachPointer() {
