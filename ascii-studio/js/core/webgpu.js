@@ -99,7 +99,7 @@ function makeGlowTexture(device) {
   const tex = device.createTexture({
     size: [GLOW_SIZE, GLOW_SIZE, 1],
     format: 'rgba8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
   });
   device.queue.copyExternalImageToTexture(
     { source: c },
@@ -132,13 +132,14 @@ export class WebGPUBackend {
     this.adapter = await navigator.gpu.requestAdapter();
     if (!this.adapter) throw new Error('no adapter');
     this.device = await this.adapter.requestDevice();
+    this.device.pushErrorScope('validation');
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.glowTex = makeGlowTexture(this.device);
 
     this.atlasTex = this.device.createTexture({
       size: [this.atlas.canvas.width, this.atlas.canvas.height, 1],
       format: 'rgba8unorm',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
     });
     this.device.queue.copyExternalImageToTexture(
       { source: this.atlas.canvas },
@@ -148,11 +149,11 @@ export class WebGPUBackend {
 
     this.sampler = this.device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.module = this.device.createShaderModule({ code: SHADER });
-    this.module.getCompilationInfo?.().then((info) => {
-      for (const msg of info.messages) {
-        if (msg.type === 'error') console.error('[webgpu shader]', msg.message, msg.lineNum);
-      }
-    });
+    if (this.module.getCompilationInfo) {
+      const info = await this.module.getCompilationInfo();
+      const errors = info.messages.filter(msg => msg.type === 'error');
+      if (errors.length) throw new Error(errors.map(msg => `${msg.lineNum}: ${msg.message}`).join('\n'));
+    }
     this.device.addEventListener?.('uncapturederror', (e) => {
       console.error('[webgpu]', e.error?.message ?? e.error);
     });
@@ -186,7 +187,9 @@ export class WebGPUBackend {
       primitive: { topology: 'triangle-list' },
     });
 
-    // Last step: claim the canvas context now that nothing else can fail.
+    const validationError = await this.device.popErrorScope();
+    if (validationError) throw new Error(validationError.message);
+    // Claim only after the fallible resource and pipeline setup has passed validation.
     this.ctx = this.canvas.getContext('webgpu');
     if (!this.ctx) throw new Error('no webgpu context');
   }

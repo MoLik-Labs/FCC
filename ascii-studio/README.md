@@ -252,3 +252,9 @@ including Chromium interaction and nonblank PNG checks. This does not establish
 that hardware WebGPU rendered successfully: the browser may have used Canvas2D.
 Screenshot artifact retrieval from Arena was blocked, so visual inspection of
 those artifacts is still pending.
+
+WebGPU texture imports now include `RENDER_ATTACHMENT` usage, and initialization
+awaits compilation diagnostics and resource validation before claiming a canvas.
+Mock-device tests verify both texture usage and the fallback-safe claim ordering.
+Browser CI runs both automatic backend selection and forced Canvas2D; backend
+reports distinguish these modes and do not claim hardware GPU verification.

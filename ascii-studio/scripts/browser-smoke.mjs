@@ -1,16 +1,20 @@
 import { chromium } from '@playwright/test';
 import bundled from '@sparticuz/chromium';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 mkdirSync('test-results', { recursive:true });
 const browser = await chromium.launch(process.env.PLAYWRIGHT_STANDARD ? {headless:true} : { executablePath: await bundled.executablePath(), args: bundled.args, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true });
   const errors = [];
+  if (process.env.FORCE_CANVAS2D) await page.addInitScript(() => Object.defineProperty(navigator,'gpu',{value:undefined,configurable:true}));
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(process.env.STUDIO_URL || 'http://127.0.0.1:8083/');
   await page.waitForSelector('#boot', { state: 'detached' });
   await page.waitForTimeout(600);
+  const backend = await page.locator('#backend-badge').innerText();
+  if(process.env.FORCE_CANVAS2D) assert.match(backend,/canvas2d/);
+  writeFileSync(`test-results/backend-${process.env.FORCE_CANVAS2D?'forced-2d':'auto'}.json`,JSON.stringify({backend,mode:process.env.FORCE_CANVAS2D?'forced-2d':'auto',hardwareWebGPUVerified:false},null,2));
   await page.screenshot({ path: 'test-results/ascii-studio-desktop.png', fullPage: true });
   for (const view of ['reign', 'halftone', 'image', 'pfp', 'banner', 'shader', 'abyss']) {
     await page.locator(`.tab[data-view="${view}"]`).click();

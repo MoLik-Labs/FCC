@@ -30,3 +30,37 @@ test('GPU frame uploads actual matrix at byte 32 and preserves float glow bits',
   gpu.render(grid, 1, 1, 10, 12);
   assert.equal(binds, 1, 'bind groups should be reused between frames');
 });
+
+test('GPU imports request render-attachment usage and validate before claiming canvas', async () => {
+  const original = Object.fromEntries(['navigator','document','GPUTextureUsage','GPUBufferUsage','GPUShaderStage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  let claims=0, validationError=null;
+  const textures=[];
+  const device={
+    pushErrorScope(){},async popErrorScope(){return validationError;},
+    createTexture(desc){textures.push(desc);return {};},
+    queue:{copyExternalImageToTexture(){}},createSampler(){return {};},
+    createShaderModule(){return {async getCompilationInfo(){return {messages:[]};}};},
+    addEventListener(){},createBuffer(){return {};},createBindGroupLayout(){return {};},
+    createPipelineLayout(){return {};},async createRenderPipelineAsync(){return {};},
+  };
+  const globals={
+    navigator:{gpu:{async requestAdapter(){return {async requestDevice(){return device;}};},getPreferredCanvasFormat(){return 'bgra8unorm';}}},
+    document:{createElement(){return {getContext(){return {createRadialGradient(){return {addColorStop(){}};},fillRect(){}};}};}},
+    GPUTextureUsage:{TEXTURE_BINDING:1,COPY_DST:2,RENDER_ATTACHMENT:4},
+    GPUBufferUsage:{UNIFORM:1,COPY_DST:2,STORAGE:4},GPUShaderStage:{VERTEX:1,FRAGMENT:2},
+  };
+  for(const [key,value] of Object.entries(globals)) Object.defineProperty(globalThis,key,{value,configurable:true});
+  try {
+    const canvas={getContext(){claims++;return {};}};
+    const atlas={canvas:{width:32,height:32}};
+    await new WebGPUBackend(canvas,atlas).init();
+    assert.equal(claims,1);assert.ok(textures.every(t=>(t.usage&4)!==0));
+    validationError={message:'invalid texture'};
+    await assert.rejects(new WebGPUBackend(canvas,atlas).init(),/invalid texture/);
+    assert.equal(claims,1,'validation failure must not lock the canvas context');
+  } finally {
+    for(const [key,desc] of Object.entries(original)) {
+      if(desc) Object.defineProperty(globalThis,key,desc); else delete globalThis[key];
+    }
+  }
+});

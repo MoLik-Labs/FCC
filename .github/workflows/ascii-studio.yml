@@ -27,6 +27,7 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT
           PLAYWRIGHT_STANDARD=1 STUDIO_URL=http://127.0.0.1:8080 npm run test:browser
+          FORCE_CANVAS2D=1 PLAYWRIGHT_STANDARD=1 STUDIO_URL=http://127.0.0.1:8080 npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
